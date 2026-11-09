@@ -65,7 +65,9 @@
 }
 
 // 사용법: = References 아래에 #references()
-#let references() = context {
+#let refs-placed = state("wiki-refs-placed", false)
+#let references(implicit: false) = context {
+  if not implicit { refs-placed.update(true) }
   if is-html() {
     let all = notes.final()
     html.elem("ol", attrs: (class: "refs"), for (i, body) in all.enumerate() {
@@ -148,11 +150,7 @@
       }
     })
   } else {
-    table(
-      columns: columns, stroke: 0.5pt + luma(160), inset: 5pt,
-      fill: (_, y) => if y == 0 { luma(234) } else { luma(248) },
-      ..cs.enumerate().map(((i, c)) => if i < columns { strong(c) } else { c })
-    )
+    table(columns: columns, ..cs)   // 모양은 paged-page 의 table 규칙 (그냥 #table 과 똑같이)
   }
 }
 
@@ -248,7 +246,7 @@
 
 #let toc() = context {
   if not is-html() {
-    block(stroke: 0.5pt + luma(160), fill: luma(248), inset: 8pt, outline(title: [Contents], depth: 2))
+    outline(title: [Contents])   // 모양은 paged-page 의 outline 규칙
   } else { html-toc() }
 }
 
@@ -388,6 +386,36 @@
     it.body,
   )
 
+  // ----- Typst 기본 명령어도 사이트에서 미리보기와 같게 -----
+  // #outline()  → 위키 목차 상자 (#toc() 와 같음)
+  show outline: it => html-toc()
+  // #footnote[...] → 위키 각주 [1] (#note 와 같음). 문서 끝에 References 가 자동으로 붙어요
+  show footnote: it => note(it.body)
+  // #align(center)[...] → 가운데 정렬
+  show align: it => {
+    let x = it.alignment.x
+    if x == none { it.body } else { html.elem("div", attrs: (style: "text-align: " + repr(x)), it.body) }
+  }
+  // #grid(columns: 2, ...) → 칸 나누기
+  show grid: it => {
+    let n = if type(it.columns) == int { it.columns } else { it.columns.len() }
+    html.elem("div", attrs: (class: "tgrid", style: "grid-template-columns: repeat(" + str(n) + ", minmax(0, 1fr))"),
+      for c in it.children { html.elem("div", c.body) })
+  }
+  // 도형, 테두리 있는 box → 그림(SVG). 안 그러면 사이트에서 사라져요
+  let as-svg(it) = context if target() == "html" { html.elem("span", attrs: (class: "tframe"), html.frame(it)) } else { it }
+  show rect: as-svg
+  show square: as-svg
+  show circle: as-svg
+  show ellipse: as-svg
+  show line: as-svg
+  show polygon: as-svg
+  show curve: as-svg
+  show box: it => if it.stroke not in (none, (:)) or it.fill != none { as-svg(it) } else { it }
+  // 그림(SVG) 안 글자도 사이트 본문과 같은 글꼴로
+  set text(font: ("Helvetica", "Arial", "Apple SD Gothic Neo"))
+  show raw: set text(font: ("Menlo", "DejaVu Sans Mono"))
+
   // 위키백과 로고 글꼴(Linux Libertine)과 같은 계열인 Libertinus Serif
   html.elem("link", attrs: (rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Libertinus+Serif:wght@400;600&display=swap"))
   html.elem("link", attrs: (rel: "stylesheet", href: "wiki.css"))
@@ -493,6 +521,12 @@
 
         body
 
+        // #footnote / #note 를 썼는데 #references() 가 없으면 끝에 자동으로
+        context if notes.final().len() > 0 and not refs-placed.final() {
+          html.elem("h2", attrs: (id: "references"), "References")
+          references(implicit: true)
+        }
+
         // 이전 / 다음 문서 (첫 번째 카테고리 안에서)
         if categories.len() > 0 and this-page != none {
           let ps = pages-in(categories.at(0))
@@ -524,8 +558,10 @@
 // ---------- 페이지 전체: 보고서 모양 (VS Code / Tinymist 미리보기) ----------
 #let paged-page(title: "", hatnote: none, categories: (), main-page: false, created: none, body) = {
   set page(paper: "a4", margin: (x: 2.2cm, y: 2.2cm), numbering: "1")
-  set text(size: 10.5pt)
-  set par(justify: true)
+  // 글꼴: 사이트와 같게 — 본문 고딕(Helvetica, 한글 Apple SD Gothic Neo), 제목 Libertinus Serif, 코드 Menlo
+  set text(size: 10.5pt, font: ("Helvetica", "Arial", "Apple SD Gothic Neo"))
+  show raw: set text(font: ("Menlo", "DejaVu Sans Mono"))
+  show heading: set text(font: ("Libertinus Serif", "Apple SD Gothic Neo"))
   show heading.where(level: 1): it => block(above: 1.5em, below: 0.8em, width: 100%, {
     text(size: 15pt, weight: "regular", it.body)
     v(-0.5em)
@@ -538,8 +574,14 @@
   }
   show link: set text(fill: link-blue)
   show raw.where(block: false): it => box(fill: rgb("#f3f4f6"), inset: (x: 2pt), outset: (y: 2pt), radius: 2pt, it)
+  // 그냥 #table(...) 도 위키 표처럼: 첫 줄 = 회색 굵은 제목 줄
+  set table(stroke: 0.5pt + luma(160), inset: 5pt, fill: (_, y) => if y == 0 { luma(234) } else { luma(248) })
+  show table.cell.where(y: 0): strong
+  // #outline() 도 #toc() 처럼: 회색 상자, = / == 제목까지
+  set outline(depth: 2)
+  show outline: it => block(width: 100%, stroke: 0.5pt + luma(160), fill: luma(248), inset: 8pt, it)
 
-  text(size: 22pt, if main-page { site.name } else { title })
+  text(size: 22pt, font: ("Libertinus Serif", "Apple SD Gothic Neo"), if main-page { site.name } else { title })
   v(-0.6em)
   line(length: 100%, stroke: 0.6pt + luma(160))
   v(-0.3em)

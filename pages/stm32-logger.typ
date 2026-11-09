@@ -1,3 +1,4 @@
+#import "/.inkycap/notebox.typ": *
 #import "../lib/wiki.typ": *
 
 #show: wiki-page.with(

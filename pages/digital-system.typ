@@ -1,3 +1,4 @@
+#import "/.inkycap/notebox.typ": *
 #import "../lib/wiki.typ": *
 // 복사 → pages/이름.typ 로 저장. 쓸 부분만 주석 풀기 (VS Code: Cmd + /)
 

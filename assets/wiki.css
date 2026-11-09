@@ -70,7 +70,7 @@ form.search button{padding:4px 8px;font-size:13px;border:1px solid var(--border)
 /* content frame */
 main{background:var(--bg);border:1px solid var(--frame);padding:16px 24px 30px;color:var(--text)}
 
-h1,h2{font-family:"Linux Libertine",Georgia,"Times New Roman",serif;font-weight:normal;border-bottom:1px solid var(--border);line-height:1.3}
+h1,h2{font-family:"Libertinus Serif","Linux Libertine",Georgia,"Times New Roman",serif;font-weight:normal;border-bottom:1px solid var(--border);line-height:1.3}
 h1{font-size:28.8px;margin:0;padding-bottom:2px}
 h2{font-size:21px;margin:22px 0 6px;padding-bottom:1px}
 h3{font-size:16px;margin:16px 0 4px}
@@ -114,7 +114,9 @@ table.infobox{float:right;clear:right;width:290px;margin:0 0 16px 20px;border:1p
 /* Markdown 표도 위키 표 모양으로 */
 main table:not(.infobox):not(.wikitable){border-collapse:collapse;background:var(--box);font-size:13.5px;margin:10px 0}
 main table:not(.infobox):not(.wikitable) :is(th,td){border:1px solid var(--border);padding:4px 9px;text-align:left}
-main table:not(.infobox):not(.wikitable) th{background:#eaecf0}
+main table:not(.infobox):not(.wikitable) th,
+/* 그냥 #table(...) 은 첫 줄을 제목 줄로 */
+main table:not(.infobox):not(.wikitable):not(:has(thead)) tr:first-child td{background:#eaecf0;font-weight:bold}
 table.wikitable{border-collapse:collapse;background:var(--box);font-size:13.5px;margin:10px 0}
 table.wikitable th,table.wikitable td{border:1px solid var(--border);padding:4px 9px;text-align:left}
 table.wikitable th{background:#eaecf0}
@@ -182,3 +184,8 @@ ul.recent .date{color:var(--muted);font-family:Menlo,Consolas,monospace;font-siz
   table.infobox{float:none;width:100%;margin:0 0 16px}
   footer{padding:12px 16px}
 }
+
+/* Typst 기본 #grid, 도형 */
+.tgrid{display:grid;gap:8px 16px;margin:8px 0}
+.tframe{display:inline-block;vertical-align:middle}
+.tframe svg{max-width:100%;height:auto}

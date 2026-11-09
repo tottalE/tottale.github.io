@@ -1,3 +1,4 @@
+#import "/.inkycap/notebox.typ": *
 #import "../lib/wiki.typ": *
 
 // 메인 페이지 (포털). 카테고리 박스는 문서의 categories: 를 보고 자동으로 채워져요.

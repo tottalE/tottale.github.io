@@ -1,3 +1,4 @@
+#import "/.inkycap/notebox.typ": *
 #import "../lib/wiki.typ": *
 
 #show: wiki-page.with(
@@ -11,8 +12,8 @@
 = 1. Conversion from Binary to Hexadecimal
 
 #important[*One hexadecimal digit is four binary digits.*]
-
-#wikitable(columns: 2,
+#table(
+columns: (auto, auto),
   [0x], [0b],
   [0], [0000],
   [1], [0001],
