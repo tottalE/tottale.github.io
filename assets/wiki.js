@@ -13,7 +13,7 @@
   });
 
   // 사이드바 소제목 목차: 지금 읽고 있는 부분을 강조
-  var tocLinks = document.querySelectorAll(".tree .subtoc a");
+  var tocLinks = document.querySelectorAll(".tree .subtoc a, .side-toc a");
   if (tocLinks.length && "IntersectionObserver" in window) {
     var byId = {};   // 같은 문서가 두 카테고리에 있으면 링크가 2개라서 배열로
     tocLinks.forEach(function (a) {
@@ -56,3 +56,52 @@
     else { input.value = ""; input.placeholder = "No page called “" + q + "”"; }
   });
 })();
+
+// #interactive iframe: 안쪽 페이지가 자기 높이를 알려 주면 그 높이로 맞춤 → 박스 안 스크롤 없음
+// (postMessage 라서 file:// 로 열어도 동작)
+window.addEventListener("message", function (e) {
+  var h = e.data && e.data.wikiFrameHeight;
+  if (!h) return;
+  document.querySelectorAll(".interactive iframe").forEach(function (f) {
+    if (f.contentWindow === e.source) {
+      f.style.height = h + "px";
+      if (e.data.wikiFrameToc && e.data.wikiFrameToc.length) frameToc(f, e.data.wikiFrameToc);
+    }
+  });
+});
+
+// 안쪽 페이지의 목차 → 위키 목차로 그리기
+//  넓은 화면: 오른쪽 고정 목차 (.side-toc),  좁은 화면: 본문 안 목차 상자 (.toc, iframe 바로 위)
+function frameToc(frame, items) {
+  var main = document.querySelector("main.article");
+  if (!main || main.querySelector(":scope > .side-toc:not(.frame-toc)")) return;  // 문서 자체 목차가 있으면 그대로
+  var build = function (cls, tag) {
+    var box = document.createElement(tag);
+    box.className = cls;
+    box.innerHTML = "<b>Contents</b><ul></ul>";
+    items.forEach(function (it) {
+      var li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#"; a.textContent = it.title;
+      a.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        window.scrollTo({ top: frame.getBoundingClientRect().top + window.scrollY + it.top - 16, behavior: "smooth" });
+      });
+      li.appendChild(a); box.querySelector("ul").appendChild(li);
+    });
+    return box;
+  };
+  main.querySelectorAll(".frame-toc").forEach(function (n) { n.remove(); });
+  main.appendChild(build("side-toc frame-toc", "nav"));
+  var wrap = frame.closest(".interactive");
+  wrap.parentNode.insertBefore(build("toc frame-toc", "div"), wrap);
+  // 지금 읽는 부분 굵게
+  var links = main.querySelectorAll(".side-toc.frame-toc a");
+  var setActive = function () {
+    var ft = frame.getBoundingClientRect().top, cur = -1;
+    items.forEach(function (it, i) { if (ft + it.top < 120) cur = i; });
+    links.forEach(function (a, i) { a.classList.toggle("active", i === (cur < 0 ? 0 : cur)); });
+  };
+  if (!frame._tocScroll) { frame._tocScroll = true; window.addEventListener("scroll", function () { frame._setActive(); }, { passive: true }); }
+  frame._setActive = setActive;
+  setActive();
+}

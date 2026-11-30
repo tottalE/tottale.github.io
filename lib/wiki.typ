@@ -1,3 +1,5 @@
+#import "/.inkycap/notebox.typ": *
+// ↑ InkyCap 미리보기용 줄 (지우지 마세요)
 // 위키 스타일 템플릿
 //  - build.sh (HTML export) 로 빌드하면 → 위키 사이트 모양
 //  - VS Code + Tinymist 같은 보통 Typst 미리보기(PDF) 에서는 → 보고서 모양
@@ -52,7 +54,7 @@
 #let notes = state("wiki-notes", ())
 
 // 사용법: 문장 끝에 #note[출처 설명]   (미리보기에서는 보통 각주로 보여요)
-#let note(body) = context {
+#let wiki-footnote(body) = context {
   if is-html() {
     notes.update(n => n + (body,))
     context {
@@ -63,6 +65,9 @@
     footnote(body)
   }
 }
+// #note[...] = 각주.  InkyCap 이 넣는 #note(title: ..., date: ...) 는 노트 정보라서 화면엔 아무것도 안 나와요.
+#let inkycap-note = note
+#let note(..args) = if args.pos().len() == 0 { inkycap-note(..args) } else { wiki-footnote(args.pos().first()) }
 
 // 사용법: = References 아래에 #references()
 #let refs-placed = state("wiki-refs-placed", false)
@@ -210,37 +215,74 @@
   }
 }
 
+// ---------- 인터랙티브 페이지 (HTML 파일 통째로 넣기) ----------
+// assets/interactive/ 안의 .html 파일을 문서 안에 그대로 보여 줘요 (버튼, 탭 등 다 동작).
+// 사이트: 문서 안에 iframe (높이는 내용에 맞게 자동)
+// ?part=<id> 를 붙이면 그 그림 하나만 보여요 (제목·글·상자는 Typst 로 위키에 직접 쓰기)
+// PDF 미리보기: 회색 안내 상자 (인터랙티브라 PDF 에는 못 넣어요)
+// 사용법: #interactive("interactive/dcl3-visual-notes.html?part=spectrum", title: "Spectrum")
+#let interactive(src, title: "Interactive page", height: 400) = context {
+  if is-html() {
+    html.elem("div", attrs: (class: "interactive"),
+      html.elem("iframe", attrs: (src: src, title: title, scrolling: "no",
+        style: "height:" + str(height) + "px")))
+  } else {
+    block(width: 100%, inset: 12pt, radius: 4pt, stroke: 0.6pt + luma(170), fill: luma(246))[
+      *#title* (interactive) \
+      #text(size: 9pt, fill: muted)[Shown on the website only. File: #raw("assets/" + src)]
+    ]
+  }
+}
+
 // ```mermaid 코드 블록 → 그림
 #let mermaid-block = show-mermaid-blocks(width: 65%)  // 도식 크기 (페이지 폭 대비)
 
 // ---------- 목차 ----------
 // 사용법: 도입부 문단 뒤에 #toc()
-#let html-toc() = {
-  let hs = query(heading.where(outlined: true)).filter(h => h.level <= 2)
+// ---------- 제목 번호 (자동) ----------
+// = 제목 → 1, 2, 3 …   == 제목 → 1.1, 1.2 …   (본문 제목과 목차에 똑같이)
+// 번호는 직접 쓰지 마세요. 아래 제목들은 번호 없이 둬요.
+#let unnumbered-titles = ("See also", "References", "External links", "Notes", "Further reading")
+#let toc-heads() = {
   let n1 = 0
   let n2 = 0
-  let items = ()
-  for h in hs {
-    if h.level == 1 {
-      n1 += 1
-      n2 = 0
-      items.push((h, str(n1)))
-    } else {
-      n2 += 1
-      items.push((h, str(n1) + "." + str(n2)))
+  let out = ()
+  for h in query(heading.where(outlined: true)).filter(h => h.level <= 2) {
+    let num = none
+    if plain(h.body) not in unnumbered-titles {
+      if h.level == 1 { n1 += 1; n2 = 0; num = str(n1) } else { n2 += 1; num = str(n1) + "." + str(n2) }
     }
+    out.push((h, num))
   }
+  out
+}
+#let heading-num(it) = {
+  let m = toc-heads().find(p => p.at(0).location() == it.location())
+  if m == none { none } else { m.at(1) }
+}
+
+#let html-toc(side: false) = {
+  let items = toc-heads()
   if items.len() > 0 {
-    html.elem("div", attrs: (class: "toc"), {
+    html.elem(if side { "nav" } else { "div" }, attrs: (class: if side { "side-toc" } else { "toc" }), {
       html.elem("b", "Contents")
       html.elem("ul", for (h, num) in items {
         html.elem("li", attrs: (class: "lv" + str(h.level)), a("#" + slug(plain(h.body)), {
-          html.elem("span", attrs: (class: "num"), num)
-          [ ]
+          if num != none { html.elem("span", attrs: (class: "num"), num); [ ] }
           h.body
         }))
       })
     })
+  }
+}
+
+// PDF 미리보기용 목차 (사이트 목차와 같은 번호)
+#let paged-toc() = {
+  text(weight: "bold")[Contents]
+  v(0.3em)
+  for (hd, num) in toc-heads() {
+    pad(left: if hd.level == 2 { 1.4em } else { 0em }, bottom: 0.15em,
+      link(hd.location(), { if num != none [#num#h(0.5em)]; hd.body }))
   }
 }
 
@@ -370,6 +412,11 @@
 
 // ---------- 페이지 전체: HTML (위키 사이트) ----------
 // 제목 밑 날짜 줄: "Created 2026-11-01 · Last edited 2026-11-08"
+// created 를 안 적었으면 InkyCap 의 #note(date: "...") 날짜를 써요
+#let created-date(created) = if created != none { created } else {
+  let q = query(<inkycap-note>)
+  if q.len() > 0 { q.first().value.at("date", default: none) } else { none }
+}
 #let date-line(created, edited) = {
   let c = if created == none { none } else { str(created) }
   let parts = ()
@@ -380,10 +427,14 @@
 
 #let html-page(title: "", hatnote: none, categories: (), main-page: false, created: none, body) = {
   // = 제목 → <h2 id="...">  (h1 은 문서 제목용)
-  show heading: it => html.elem(
+  show heading: it => context html.elem(
     "h" + str(calc.min(it.level + 1, 6)),
     attrs: (id: slug(plain(it.body))),
-    it.body,
+    {
+      let num = if main-page { none } else { heading-num(it) }
+      if num != none { html.elem("span", attrs: (class: "hnum"), num); [ ] }
+      it.body
+    },
   )
 
   // ----- Typst 기본 명령어도 사이트에서 미리보기와 같게 -----
@@ -513,9 +564,11 @@
       })
 
       html.elem("main", attrs: (class: if main-page { "mainpage" } else { "article" }), {
+       // 글 줄기(col) + 넓은 화면에서 오른쪽에 붙는 목차(side-toc)
+       let col = {
         if not main-page {
           html.elem("h1", title)
-          html.elem("div", attrs: (class: "tagline"), date-line(created, if me != none { me.updated } else { none }))
+          html.elem("div", attrs: (class: "tagline"), context date-line(created-date(created), if me != none { me.updated } else { none }))
         }
         if hatnote != none { html.elem("div", attrs: (class: "hatnote"), hatnote) }
 
@@ -547,6 +600,11 @@
             categories.map(c => a(cat-href(c), c)).join(" | ")
           })
         }
+       }
+       if main-page { col } else {
+         html.elem("div", attrs: (class: "col"), col)
+         context html-toc(side: true)
+       }
       })
 
       let edited = if me != none { me.updated } else { datetime.today().display() }
@@ -558,16 +616,19 @@
 // ---------- 페이지 전체: 보고서 모양 (VS Code / Tinymist 미리보기) ----------
 #let paged-page(title: "", hatnote: none, categories: (), main-page: false, created: none, body) = {
   set page(paper: "a4", margin: (x: 2.2cm, y: 2.2cm), numbering: "1")
-  // 글꼴: 사이트와 같게 — 본문 고딕(Helvetica, 한글 Apple SD Gothic Neo), 제목 Libertinus Serif, 코드 Menlo
+  // 글꼴: 사이트와 같게 — 전부 고딕 하나(Helvetica, 한글 Apple SD Gothic Neo), 코드만 Menlo
   set text(size: 10.5pt, font: ("Helvetica", "Arial", "Apple SD Gothic Neo"))
   show raw: set text(font: ("Menlo", "DejaVu Sans Mono"))
-  show heading: set text(font: ("Libertinus Serif", "Apple SD Gothic Neo"))
-  show heading.where(level: 1): it => block(above: 1.5em, below: 0.8em, width: 100%, {
-    text(size: 15pt, weight: "regular", it.body)
+  show heading.where(level: 1): it => block(above: 1.5em, below: 0.8em, width: 100%, context {
+    let num = if main-page { none } else { heading-num(it) }
+    text(size: 14pt, weight: "bold", { if num != none [#num#h(0.6em)]; it.body })
     v(-0.5em)
     line(length: 100%, stroke: 0.5pt + luma(160))
   })
-  show heading.where(level: 2): set text(size: 11.5pt)
+  show heading.where(level: 2): it => block(above: 1.2em, below: 0.6em, context {
+    let num = if main-page { none } else { heading-num(it) }
+    text(size: 11.5pt, weight: "bold", { if num != none [#num#h(0.5em)]; it.body })
+  })
   // 코드: 사이트와 같은 연한 회색 배경
   show raw.where(block: true): it => if it.lang == "mermaid" { it } else {
     block(width: 100%, fill: rgb("#f6f8fa"), stroke: 0.5pt + rgb("#e1e4e8"), inset: 8pt, radius: 2pt, it)
@@ -579,13 +640,13 @@
   show table.cell.where(y: 0): strong
   // #outline() 도 #toc() 처럼: 회색 상자, = / == 제목까지
   set outline(depth: 2)
-  show outline: it => block(width: 100%, stroke: 0.5pt + luma(160), fill: luma(248), inset: 8pt, it)
+  show outline: it => block(width: 100%, stroke: 0.5pt + luma(160), fill: luma(248), inset: 8pt, context paged-toc())
 
-  text(size: 22pt, font: ("Libertinus Serif", "Apple SD Gothic Neo"), if main-page { site.name } else { title })
+  text(size: 20pt, weight: "bold", if main-page { site.name } else { title })
   v(-0.6em)
   line(length: 100%, stroke: 0.6pt + luma(160))
   v(-0.3em)
-  if not main-page { text(size: 9pt, fill: muted, date-line(created, none)) }
+  if not main-page { text(size: 9pt, fill: muted, context date-line(created-date(created), none)) }
   if hatnote != none { pad(left: 1.5em, text(fill: muted, emph(hatnote))) }
 
   body

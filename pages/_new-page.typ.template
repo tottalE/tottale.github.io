@@ -12,7 +12,7 @@
 *Page title* is ...
 
 // #infobox(title: "STM32F4", ("Core", [Cortex-M4]), section("Memory"), ("Flash", [1 MB]))
-// #toc()
+// #toc()                                    목차 (제목 번호는 자동 — 직접 쓰지 마세요)
 
 = Section
 ...
