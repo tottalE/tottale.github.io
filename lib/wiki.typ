@@ -471,7 +471,9 @@
   html.elem("link", attrs: (rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Libertinus+Serif:wght@400;600&display=swap"))
   html.elem("link", attrs: (rel: "stylesheet", href: "wiki.css"))
   if site.at("logo-image", default: none) != none {
-    html.elem("link", attrs: (rel: "icon", href: site.logo-image))  // 브라우저 탭 아이콘
+    // 브라우저 탭 아이콘: PNG (모든 브라우저) + SVG
+    html.elem("link", attrs: (rel: "icon", type: "image/png", sizes: "96x96", href: "favicon.png"))
+    html.elem("link", attrs: (rel: "icon", type: "image/svg+xml", href: site.logo-image))
   }
   html.elem("meta", attrs: (name: "viewport", content: "width=device-width, initial-scale=1"))
   // 검색/랜덤 문서용 문서 목록

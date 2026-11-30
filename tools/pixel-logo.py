@@ -46,3 +46,20 @@ svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" shape-ren
        'role="img" aria-label="JinjuWiki logo">\n' + "\n".join(rects) + "\n</svg>\n")
 open("assets/logo.svg", "w").write(svg)
 print("wrote assets/logo.svg")
+
+# 브라우저 탭 아이콘(favicon)용 PNG — 같은 그림을 4배로 키워서 assets/favicon.png
+import struct, zlib
+S = 4
+def rgba(ch):
+    if ch not in COLORS: return b"\x00\x00\x00\x00"
+    c = COLORS[ch].lstrip("#")
+    return bytes(int(c[i:i+2], 16) for i in (0, 2, 4)) + b"\xff"
+raw = b""
+for row in rows:
+    line = b"".join(rgba(ch) * S for ch in row)
+    raw += (b"\x00" + line) * S
+def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w * S, h * S, 8, 6, 0, 0, 0))
+       + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+open("assets/favicon.png", "wb").write(png)
+print("wrote assets/favicon.png")
