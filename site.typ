@@ -1,3 +1,5 @@
+#import "/.inkycap/notebox.typ": *
+// ↑ InkyCap 미리보기용 줄 (지우지 마세요)
 // 사이트 전체 설정 — 여기만 바꾸면 모든 페이지에 반영돼요.
 #let site = (
   name: "JinjuWiki",

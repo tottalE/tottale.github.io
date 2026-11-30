@@ -1,3 +1,5 @@
+#import "/.inkycap/notebox.typ": *
+// ↑ InkyCap 미리보기용 줄 (지우지 마세요)
 // 카테고리 페이지 — build.sh 가 카테고리마다 자동으로 만들어요. 직접 고칠 필요 없음.
 //   --input cat=STM32  → Category:STM32 페이지
 //   cat 없음           → 모든 카테고리 목록 (categories.html)
