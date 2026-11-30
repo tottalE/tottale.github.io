@@ -1,0 +1,24 @@
+{
+  "name": "jinjuwiki-autopreview",
+  "displayName": "JinjuWiki Auto Preview",
+  "description": "Opens the Tinymist preview on the right whenever a .typ file is opened on the left.",
+  "version": "0.1.0",
+  "publisher": "jinjuok",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:typst", "onStartupFinished"],
+  "extensionDependencies": ["myriad-dreamin.tinymist"],
+  "contributes": {
+    "configuration": {
+      "title": "JinjuWiki",
+      "properties": {
+        "jinjuWiki.autoPreview": {
+          "type": "boolean",
+          "default": false,
+          "description": "Open the Typst preview automatically when a .typ file becomes active (left column)."
+        }
+      }
+    }
+  }
+}

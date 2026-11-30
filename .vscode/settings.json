@@ -1,0 +1,42 @@
+{
+  // 글쓰기용 화면 설정 (이 위키 폴더에서만 적용됨. 지우면 원래대로)
+
+  // ── 한 번에 파일 하나만 ──
+  // 탭 줄에 지금 파일 하나만 보이기
+  "workbench.editor.showTabs": "single",
+  // 칸마다 파일 1개만 열기 → 새 파일을 열면 이전 파일은 자동으로 닫힘
+  "workbench.editor.limit.enabled": true,
+  "workbench.editor.limit.value": 1,
+  "workbench.editor.limit.perEditorGroup": true,
+
+  // ── 왼쪽 코드 / 오른쪽 미리보기 고정 ──
+  // 미리보기가 열린 칸을 잠금 → 파일은 항상 왼쪽(코드 칸)에 열림
+  "workbench.editor.autoLockGroups": {
+    "mainThreadWebview-typst-preview": true
+  },
+  "workbench.editor.openSideBySideDirection": "right",
+  // .typ 파일을 열면 미리보기 자동으로 열기 (tools/vscode-autopreview 확장)
+  "jinjuWiki.autoPreview": true,
+
+  // ── 쓸데없는 버튼/장식 숨기기 ──
+  "editor.minimap.enabled": false,            // 오른쪽 코드 축소판
+  "breadcrumbs.enabled": false,               // 탭 아래 경로 줄
+  "workbench.editor.editorActionsLocation": "hidden", // 탭 오른쪽 버튼들
+  "workbench.activityBar.location": "hidden", // 맨 왼쪽 아이콘 세로줄
+  "workbench.statusBar.visible": false,       // 맨 아래 파란/회색 줄
+  "workbench.layoutControl.enabled": false,   // 오른쪽 위 레이아웃 버튼
+  "window.commandCenter": false,              // 위쪽 가운데 검색창
+  "chat.commandCenter.enabled": false,        // 위쪽 채팅(AI) 버튼
+  "workbench.navigationControl.enabled": false, // 위쪽 ← → 버튼
+  "editor.stickyScroll.enabled": false,       // 위에 달라붙는 제목 줄
+  "editor.lightbulb.enabled": "off",          // 노란 전구
+  "editor.folding": false,                    // 줄 번호 옆 접기 화살표
+  "editor.glyphMargin": false,                // 줄 번호 옆 빈 칸
+  "editor.codeLens": false,                   // 코드 위 작은 회색 글씨 버튼
+  "workbench.tips.enabled": false,
+
+  // ── Typst 문서 ──
+  "[typst]": {
+    "editor.wordWrap": "on"                   // 긴 줄 자동 줄바꿈
+  }
+}
