@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DCL-3 Visual Notes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libertinus+Serif:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column, each step = short text + an oscilloscope-style plot panel */
+:root{
+  --bg:#F3F5F8;--surface:#FFFFFF;--fg:#17202B;--muted:#556071;--line:#DADFE6;--line-strong:#B6BEC9;
+  --trace:#1D6CD6;--trace-2:#0D8768;--hot:#D0522A;--amber:#B5761C;--violet:#6656CF;--carrier:#8790A0;
+  --chip:#E5EDF9;--chip-fg:#1A4C93;
+  --s-mod:#6656CF;--s-car:#7B8494;--s-rf:#1D6CD6;--s-dem:#0797B4;--s-dis:#8A5A2B;--s-int:#D0522A;--s-sh:#B5761C;--s-dec:#4D8A16;--s-det:#C2367A;--s-clk:#334155;--s-shc:#8C7A0A;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1217;--surface:#151B23;--fg:#E4E9F0;--muted:#99A4B4;--line:#262E39;--line-strong:#3B4553;
+  --trace:#5EA5FF;--trace-2:#3DC8A1;--hot:#FF7C52;--amber:#E2AB4C;--violet:#A195FF;--carrier:#808A9A;
+  --chip:#1B2A41;--chip-fg:#A1C7FF;
+  --s-mod:#A195FF;--s-car:#8F99AA;--s-rf:#5EA5FF;--s-dem:#45D2EE;--s-dis:#C9935E;--s-int:#FF7C52;--s-sh:#E2AB4C;--s-dec:#8CCB4E;--s-det:#F27AB4;--s-clk:#CBD5E1;--s-shc:#D8C450;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1217;--surface:#151B23;--fg:#E4E9F0;--muted:#99A4B4;--line:#262E39;--line-strong:#3B4553;
+  --trace:#5EA5FF;--trace-2:#3DC8A1;--hot:#FF7C52;--amber:#E2AB4C;--violet:#A195FF;--carrier:#808A9A;
+  --chip:#1B2A41;--chip-fg:#A1C7FF;
+  --s-mod:#A195FF;--s-car:#8F99AA;--s-rf:#5EA5FF;--s-dem:#45D2EE;--s-dis:#C9935E;--s-int:#FF7C52;--s-sh:#E2AB4C;--s-dec:#8CCB4E;--s-det:#F27AB4;--s-clk:#CBD5E1;--s-shc:#D8C450;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.65}
+.wrap{max-width:860px;margin:0 auto;padding-block:40px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,40px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:.35em 0 .45em;text-wrap:balance}
+h2{font-size:22px;font-weight:600;line-height:1.3;margin:0;text-wrap:balance}
+p{margin:0;max-width:65ch}
+.lead{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+nav a{font-size:14px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--surface)}
+nav a:hover{border-color:var(--line-strong)}
+nav a:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+section{padding-block:40px;border-top:1px solid var(--line);margin-top:32px;display:grid;gap:14px}
+section+section{margin-top:0}
+.step{font-family:var(--font-mono);font-size:12px;color:var(--trace);letter-spacing:.06em;text-transform:uppercase}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px}
+.label{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:14px;background:transparent;color:var(--fg);border:0;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--chip);color:var(--chip-fg);font-weight:500}
+.seg button:focus-visible,input:focus-visible,.btn:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+.btn{font:inherit;font-size:14px;background:var(--surface);color:var(--fg);border:1px solid var(--line-strong);border-radius:8px;padding:6px 12px;cursor:pointer}
+.slider{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+.slider input{flex:1;min-width:0;accent-color:var(--trace)}
+.readout{font-family:var(--font-mono);font-size:13px;min-width:70px;font-variant-numeric:tabular-nums}
+.plot{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.plot svg{display:block;width:100%;min-width:560px;height:auto}
+.plot text{font-family:var(--font-body)}
+.t-m{fill:var(--muted);font-size:11px}
+.t-p{fill:var(--fg);font-size:13px;font-weight:500}
+.t-b{fill:var(--fg);font-size:14px;font-weight:500}
+.t-mono{font-family:var(--font-mono)!important}
+.note{font-size:14px;color:var(--muted);max-width:72ch;min-height:3.2em}
+.formula{font-family:var(--font-mono);font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.metric{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:0}
+.metric .k{font-size:12px;color:var(--muted)}
+.metric .v{font-family:var(--font-mono);font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:520px;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+td code,.mono{font-family:var(--font-mono);font-size:13px}
+ul.try{margin:0;padding-left:20px;max-width:65ch;font-size:15px}
+ul.try li+li{margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--font-mono);font-size:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:999px;padding:4px 10px;background:var(--surface);color:var(--fg);cursor:pointer}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.chip[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.chip:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+#lab [data-sig]{cursor:pointer;transition:opacity .15s}
+#lab .sig-dim{opacity:.12}
+#lab .sec-off{opacity:.15}
+.theory{border-top:1px solid var(--line);margin-top:32px;padding-block:28px 8px}
+.theory-head{font:inherit;color:inherit;background:transparent;border:0;margin:0;padding:0 40px 0 0;width:100%;text-align:left;cursor:pointer;display:grid;gap:6px;position:relative}
+.theory-head::after{content:"";position:absolute;right:10px;top:50%;width:10px;height:10px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.theory-head[aria-expanded="true"]::after{transform:translateY(-30%) rotate(-135deg)}
+.theory-head:focus-visible{outline:2px solid var(--trace);outline-offset:4px;border-radius:4px}
+.theory-head:hover .sum-title{color:var(--trace)}
+.sum-title{font-size:22px;font-weight:600;line-height:1.3}
+.sum-sub{font-size:14px;color:var(--muted)}
+.theory-body>section{margin-top:24px;border-top:1px dashed var(--line-strong);padding-block:28px}
+h3{font-size:19px;font-weight:600;line-height:1.35;margin:0;text-wrap:balance}
+.seg.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line-strong)}
+@media (max-width:760px){.seg.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:440px){.seg.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.seg.steps button{background:var(--surface);text-align:left;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.seg.steps button+button{border-left:0}
+.seg.steps button[aria-pressed="true"]{background:var(--chip)}
+.seg.steps .sn{font-size:14px;font-weight:500}
+.seg.steps .sc{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.seg.steps button[aria-pressed="true"] .sc{color:var(--chip-fg)}
+.seg.tabs{display:flex;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;background:transparent;overflow:visible}
+.seg.tabs button{padding:10px 20px;font-size:15px;font-weight:500;color:var(--muted);border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent}
+.seg.tabs button+button{border-left:0}
+.seg.tabs button[aria-pressed="true"]{background:transparent;color:var(--fg);border-bottom-color:var(--trace)}
+.plot-cap{font-size:12px;color:var(--muted);padding:8px 12px 0}
+.pininfo{font-size:15px;line-height:1.6;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:10px 14px;min-height:3.4em;max-width:none}
+.pininfo b{font-family:var(--font-mono);font-weight:500}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+
+/* ===== JinjuWiki skin: same look as the wiki (assets/wiki.css) ===== */
+:root{
+  --bg:#ffffff;--surface:#ffffff;--box:#f8f9fa;--fg:#202122;--muted:#54595d;--line:#c8ccd1;--line-strong:#a2a9b1;
+  --trace:#0645ad;--chip:#eaf3ff;--chip-fg:#0645ad;
+  --font-body:sans-serif;--font-mono:Menlo,Consolas,monospace;
+  --serif:"Libertinus Serif","Linux Libertine",Georgia,"Times New Roman",serif;
+}
+body{margin:0;font-size:14px;line-height:1.6}
+a{color:var(--trace);text-decoration:none} a:hover{text-decoration:underline}
+.wrap{max-width:960px;padding-block:24px 48px}
+p,.note,ul.try{max-width:none}
+ul.try{font-size:14px}
+/* titles: serif + thin line under, like wiki h1/h2 */
+h1{font-family:var(--serif);font-weight:normal;font-size:28px;letter-spacing:0;border-bottom:1px solid var(--line-strong);padding-bottom:2px;margin:6px 0 10px}
+h2,.sum-title{font-family:var(--serif);font-weight:normal;font-size:21px;line-height:1.3}
+h2{border-bottom:1px solid var(--line-strong);padding-bottom:1px}
+h3{font-size:16px;font-weight:bold}
+.eyebrow,.step{font-family:var(--font-body);font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted)}
+/* section links: a "Contents" box like the wiki toc */
+nav{display:block;border:1px solid var(--line-strong);background:var(--box);padding:7px 14px;margin-top:12px;font-size:13px;width:fit-content;max-width:100%}
+nav::before{content:"Contents";display:block;font-weight:bold;margin-bottom:2px}
+nav a{display:block;border:0;border-radius:0;padding:1px 0;background:none;color:var(--trace);font-size:13px}
+nav a:hover{text-decoration:underline}
+/* sections: no big gaps or extra lines (h2 already has a line) */
+section{padding-block:8px 20px;border-top:0;margin-top:16px;gap:10px}
+.theory{border-top:0;margin-top:16px;padding-block:8px 4px}
+.theory-head{padding-right:30px}
+.theory-head .sum-title{border-bottom:1px solid var(--line-strong);padding-bottom:1px}
+.theory-head:hover .sum-title{color:inherit;text-decoration:underline}
+.theory-body>section{border-top:0;margin-top:8px;padding-block:8px 12px}
+/* buttons: plain grey wiki buttons, hover = nothing flashy */
+.seg,.btn{border-radius:2px;border-color:var(--line-strong);background:var(--box)}
+.seg button,.btn{font-size:13px;color:var(--fg)}
+.seg button[aria-pressed="true"],.seg.steps button[aria-pressed="true"]{background:#fff;color:var(--fg);font-weight:bold;box-shadow:inset 0 -2px 0 var(--trace)}
+.seg.steps button{background:var(--box)}
+.seg.steps .sn{font-size:13px}
+.seg.steps button[aria-pressed="true"] .sc{color:var(--muted)}
+.seg.tabs button{font-size:13px;padding:8px 16px}
+.chip{border-radius:2px;background:var(--box);font-size:12px}
+/* boxes: thin grey border, square corners */
+.plot,.metric,.pininfo,.formula{border-radius:2px;border-color:var(--line-strong)}
+.formula{background:#f6f8fa;font-size:13px}
+.pininfo,.note{font-size:14px}
+.metric{background:var(--box)}
+.metric .v{font-size:17px}
+/* tables: wikitable */
+table{font-size:13.5px;background:var(--box);width:auto;min-width:0}
+th,td{border:1px solid var(--line-strong);padding:4px 9px}
+th{background:#eaecf0;color:var(--fg);font-size:13.5px;letter-spacing:0;text-transform:none;font-weight:bold}
+code,td code,.mono{font-family:var(--font-mono);font-size:13px}
+/* focus ring in link blue */
+.seg button:focus-visible,input:focus-visible,.btn:focus-visible,.chip:focus-visible,nav a:focus-visible{outline:2px solid var(--trace);outline-offset:1px}
+/* readability: same font and sizes as the wiki pages, narrower column, more space */
+:root{--font-body:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif;--fg:#1f2328;--muted:#5b6168}
+body{font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+h2,.sum-title{font-size:25px}
+h3{font-size:18.5px}
+nav,nav a{font-size:14px}
+.step,.eyebrow{font-size:13px}
+.wrap{max-width:800px}
+section{gap:14px}
+.note,.pininfo,ul.try{font-size:15px}
+.plot svg{max-height:560px}
+/* ===== widgets only (2026-11-29): titles, text and boxes live on the wiki page ===== */
+.lead{color:var(--fg);margin:0 0 8px}
+.widget{display:grid;gap:12px;margin:0 0 40px}
+.widget h3{font-family:var(--font-body);font-size:18px;font-weight:600;margin:0}
+h4{font-size:15px;font-weight:600;margin:6px 0 -4px}
+.note{color:var(--fg);font-size:15px;min-height:0}
+/* only one widget: ?part=<id> (the wiki shows one picture per section) */
+.part .widget{display:none}
+.part .widget.on{display:grid;margin:0}
+.part .widget h3{display:none}
+/* buttons = wiki buttons (like the search "Go" button) */
+:root{--btn-bg:#f8f9fa;--btn-border:#c8ccd1;--btn-on:#eaecf0}
+.seg,.btn,.chip{border-radius:2px;border:1px solid var(--btn-border);background:var(--btn-bg);box-shadow:none}
+.seg{display:inline-flex;flex-wrap:wrap;overflow:hidden}
+.seg button,.btn,.chip{font-family:var(--font-body);font-size:13.5px;color:var(--fg);padding:5px 12px;line-height:1.4;cursor:pointer}
+.seg button+button{border-left:1px solid var(--btn-border)}
+.seg button[aria-pressed="true"],.seg.steps button[aria-pressed="true"]{background:var(--btn-on);color:var(--fg);font-weight:600;box-shadow:none}
+.seg button:hover,.btn:hover,.chip:hover{background:#fff}
+.seg button[aria-pressed="true"]:hover{background:var(--btn-on)}
+.seg.steps{background:var(--btn-border);gap:1px}
+.seg.steps button{background:var(--btn-bg);border:0}
+.seg.steps .sn{font-size:13.5px;font-weight:inherit}
+.seg.steps .sc,.seg.steps button[aria-pressed="true"] .sc{font-family:var(--font-mono);font-size:12px;color:var(--muted);font-weight:normal}
+.chip{font-family:var(--font-mono);font-size:12.5px;padding:3px 9px}
+.chip[aria-pressed="true"]{background:var(--btn-on);border-color:#a2a9b1;box-shadow:none;font-weight:600}
+input[type=range]{accent-color:#0645ad}
+.label{font-size:13.5px;color:var(--muted)}
+.readout{font-size:13px}
+.controls{gap:10px 16px}
+.plot,.metric,.pininfo,.formula{border-color:#dde1e5}
+.formula{width:fit-content;max-width:100%}
+/* inside the wiki (iframe): the wiki already shows the title */
+.embed,.embed body{overflow:hidden}
+.embed body{background:transparent}
+.embed .wrap{max-width:none;margin:0;padding:0 2px 8px}
+.embed header{display:none}
+</style>
+<script>
+/* inside the wiki (iframe): no own scrollbar; tell the wiki page how tall we are (works on file:// too) */
+(function(){var q=new URLSearchParams(location.search).get("part");if(q){document.documentElement.classList.add("part");addEventListener("DOMContentLoaded",function(){q.split(",").forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add("on")})})}})();
+if(window.self!==window.top){
+  document.documentElement.classList.add("embed");
+  addEventListener("DOMContentLoaded",function(){
+    var send=function(){parent.postMessage({wikiFrameHeight:Math.ceil(document.body.getBoundingClientRect().height)+4},"*")};
+    send(); addEventListener("load",send);
+    try{new ResizeObserver(send).observe(document.body)}catch(e){}
+  });
+}
+</script>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <h1>DCL-3 Visual Notes</h1>
+  <p class="lead">Interactive pictures for the HAW lab DCL-3. The text for each picture is on the wiki page.</p>
+</header>
+
+<div class="widget" id="keying">
+  <h3>Carrier and keying</h3>
+  <div class="controls">
+    <span class="label">Method</span>
+    <div class="seg" data-key="key"><button data-v="ASK" aria-pressed="false">ASK</button><button data-v="OOK" aria-pressed="true">OOK</button><button data-v="BPSK" aria-pressed="false">BPSK</button></div>
+    <span id="keyRule" class="readout"></span>
+  </div>
+  <div class="plot"><svg id="svgKey" viewBox="0 0 680 330" role="img" aria-label="Bits, carrier and modulated signal"></svg></div>
+  <p class="note" id="keyNote"></p>
+</div>
+
+<div class="widget" id="spectrum">
+  <h3>Spectrum</h3>
+  <div class="controls">
+    <span class="label">Signal</span>
+    <div class="seg" data-key="spec"><button data-v="sine" aria-pressed="false">Sine wave</button><button data-v="ook" aria-pressed="true">Bits 0 / 1</button><button data-v="bpsk" aria-pressed="false">Bits −1 / +1</button></div>
+    <label class="slider"><span class="label">Rate</span><input id="specRate" type="range" min="1" max="8" step="1" value="4"><span id="specRo" class="readout"></span></label>
+  </div>
+  <div class="plot"><svg id="svgSpec" viewBox="0 0 680 405" role="img" aria-label="Time signal and spectrum"></svg></div>
+  <p class="note" id="specNote"></p>
+</div>
+
+<div class="widget" id="mixing">
+  <h3>Multiplying two waves</h3>
+  <div class="formula">cos(a) · cos(b) = ½ · cos(a − b) + ½ · cos(a + b)</div>
+  <div class="controls">
+    <label class="slider"><span class="label">Signal frequency</span><input id="mixF" type="range" min="1" max="8" step="1" value="4"><span id="mixRo" class="readout"></span></label>
+  </div>
+  <div class="plot"><svg id="svgMix" viewBox="0 0 680 470" role="img" aria-label="Product of two cosines equals sum of two cosines"></svg></div>
+</div>
+
+<div class="widget" id="modem">
+  <h3>Modulate and demodulate</h3>
+  <div class="seg steps" data-key="modemSt">
+    <button data-v="1" aria-pressed="true"><span class="sn">1. Bits</span><span class="sc">Mod_In</span></button>
+    <button data-v="2" aria-pressed="false"><span class="sn">2. × Carrier</span><span class="sc">RF_Out</span></button>
+    <button data-v="3" aria-pressed="false"><span class="sn">3. × Carrier again</span><span class="sc">Demod_Out</span></button>
+    <button data-v="4" aria-pressed="false"><span class="sn">4. Integrate and dump</span><span class="sc">Int_Out</span></button>
+    <button data-v="5" aria-pressed="false"><span class="sn">5. Sample and hold</span><span class="sc">Int_S&amp;H_Out</span></button>
+    <button data-v="6" aria-pressed="false"><span class="sn">6. Decide</span><span class="sc">Det_Out</span></button>
+  </div>
+  <div class="controls">
+    <span class="label">Signal</span>
+    <div class="seg" data-key="modemTy"><button data-v="sine" aria-pressed="true">Sine wave</button><button data-v="bits" aria-pressed="false">Random bits</button></div>
+    <label class="slider"><span class="label">Frequency</span><input id="modemF" type="range" min="1" max="8" step="1" value="4"><span id="modemRo" class="readout"></span></label>
+  </div>
+  <div class="plot"><svg id="svgModem" viewBox="0 0 680 420" role="img" aria-label="Modulation and demodulation in time and frequency"></svg></div>
+  <p class="note" id="modemNote"></p>
+</div>
+
+<div class="widget" id="ber">
+  <h3>Threshold and BER</h3>
+  <div class="controls">
+    <label class="slider"><span class="label">Noise</span><input id="berSg" type="range" min="0" max="0.5" step="0.01" value="0.2"><span id="berSgRo" class="readout"></span></label>
+    <label class="slider"><span class="label">Threshold</span><input id="berTh" type="range" min="0" max="1" step="0.01" value="0.5"><span id="berThRo" class="readout"></span></label>
+    <button class="btn" id="berNew" type="button">New noise</button>
+  </div>
+  <div class="plot"><svg id="svgBerDots" viewBox="0 0 680 312" role="img" aria-label="Received bit values with a threshold line; wrong decisions in red"></svg></div>
+  <div class="metrics">
+    <div class="metric"><div class="k">Wrong bits</div><div class="v" id="berErr"></div></div>
+    <div class="metric"><div class="k">BER = wrong ÷ all</div><div class="v" id="berVal"></div></div>
+  </div>
+</div>
+
+<div class="widget" id="bercurve">
+  <h3>BER curve</h3>
+  <div class="plot"><svg id="svgBerCurve" viewBox="0 0 680 300" role="img" aria-label="BER against SNR on a log scale, ideal BPSK curve with the lab's start and stop range"></svg></div>
+</div>
+
+<div class="widget" id="lab">
+  <h3>Task 1–2: Time and frequency</h3>
+  <div class="controls">
+    <div class="seg" data-key="labSec"><button data-v="all" aria-pressed="true">Both</button><button data-v="mod" aria-pressed="false">Modulator</button><button data-v="dem" aria-pressed="false">Demodulator</button></div>
+    <div class="seg" data-key="labM"><button data-v="OOK" aria-pressed="true">OOK</button><button data-v="BPSK" aria-pressed="false">BPSK</button></div>
+  </div>
+  <div class="chips" id="labChips"></div>
+  <div class="plot"><svg id="svgCircuit" viewBox="0 0 760 510" role="img" aria-label="Lab board circuit with colored connectors"></svg></div>
+  <p class="pininfo" id="pinInfo" aria-live="polite"></p>
+  <h4>Oscilloscope (time)</h4>
+  <div class="plot"><svg id="svgLabT" viewBox="0 0 680 200" role="img" aria-label="Signals in the time domain"></svg></div>
+  <h4>Spectrum analyzer (frequency)</h4>
+  <div class="plot"><svg id="svgLabF" viewBox="0 0 680 300" role="img" aria-label="Signals in the frequency domain"></svg></div>
+  <p class="note" id="labNote"></p>
+</div>
+
+<div class="widget" id="noise">
+  <h3>Task 3: Threshold</h3>
+  <div class="controls">
+    <div class="seg" data-key="nzM"><button data-v="OOK" aria-pressed="true">OOK (0 V / 1 V)</button><button data-v="BPSK" aria-pressed="false">BPSK (−0.5 V / +0.5 V)</button></div>
+    <button class="btn" id="nzCenter" type="button">Threshold to the middle</button>
+  </div>
+  <div class="controls">
+    <label class="slider"><span class="label">Noise σ</span><input id="nzSigma" type="range" min="0.05" max="0.6" step="0.01" value="0.18"><span id="nzSigmaRo" class="readout"></span></label>
+    <label class="slider"><span class="label">Threshold</span><input id="nzThr" type="range" min="0" max="1" step="0.01" value="0.5"><span id="nzThrRo" class="readout"></span></label>
+  </div>
+  <div class="plot"><svg id="svgNoise" viewBox="0 0 680 290" role="img" aria-label="Two bell curves with a threshold and shaded error areas"></svg></div>
+  <div class="metrics">
+    <div class="metric"><div class="k">BER</div><div class="v" id="nzBer"></div></div>
+    <div class="metric"><div class="k">Wrong bits per million</div><div class="v" id="nzPpm"></div></div>
+    <div class="metric"><div class="k">SNR at decision point</div><div class="v" id="nzSnr"></div></div>
+  </div>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const S={key:'OOK',spec:'ook',modemSt:'1',modemTy:'sine',labM:'OOK',labV:'t',nzM:'OOK'};
+const tx=(x,y,t,a,c,st)=>`<text x="${x}" y="${y}" text-anchor="${a||'start'}" class="${c||'t-m'}"${st?` style="${st}"`:''}>${t}</text>`;
+const pth=(d,col,w,dash,op)=>`<path d="${d}" style="fill:none;stroke:${col};stroke-width:${w||1.6}${dash?';stroke-dasharray:'+dash:''}${op?';opacity:'+op:''}"/>`;
+const ln=(x1,y1,x2,y2,col,w,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col};stroke-width:${w||1}${dash?';stroke-dasharray:'+dash:''}"/>`;
+const dot=(x,y,col,r)=>`<circle cx="${x}" cy="${y}" r="${r||3.5}" style="fill:${col}"/>`;
+const sinc2=(x)=>Math.abs(x)<1e-9?1:Math.pow(Math.sin(Math.PI*x)/(Math.PI*x),2);
+const pat=[1,0,1,1,0,0,1,0,1,1,1,0,0,1,0,1,0,0,1,1,0,1,1,1,0,0,0,1,0,1,1,0];
+
+/* Step 1: keying */
+function drawKey(){
+  const LV={ASK:{1:1,0:0.35},OOK:{1:1,0:0},BPSK:{1:1,0:-1}}[S.key];
+  const bits=[1,0,1,1,0,1,0,0],NB=8,X0=140,X1=660,BW=(X1-X0)/NB,A=36,rows=[86,186,286],CYC=4,N=100;
+  let s='';
+  for(let k=0;k<=NB;k++){const x=X0+k*BW;s+=ln(x,40,x,325,'var(--line-strong)',0.6,'3 4');}
+  bits.forEach((b,k)=>s+=tx(X0+(k+.5)*BW,30,b,'middle','t-b'));
+  const lab=(y,a,b)=>tx(14,y-4,a,'start','t-p')+tx(14,y+14,b,'start','t-m t-mono');
+  s+=lab(rows[0],'Bits','Mod_In')+lab(rows[1],'Carrier','20 kHz sine')+lab(rows[2],'Result','RF_Out');
+  s+=tx(122,(rows[0]+rows[1])/2+6,'×','middle','t-b');
+  s+=tx(122,(rows[1]+rows[2])/2+6,'=','middle','t-b');
+  rows.forEach(y=>s+=ln(X0,y,X1,y,'var(--line)',0.8));
+  let pb='',pc='',pr='';
+  for(let k=0;k<NB;k++){const m=LV[bits[k]],xa=X0+k*BW,xb=X0+(k+1)*BW;
+    pb+=(k?'L':'M')+xa.toFixed(1)+' '+(rows[0]-m*A).toFixed(1)+' L'+xb.toFixed(1)+' '+(rows[0]-m*A).toFixed(1)+' ';
+    s+=tx((xa+xb)/2,rows[0]+A+14,'×'+(m===-1?'(−1)':m),'middle','t-m t-mono','fill:var(--amber)');
+    for(let i=0;i<=N;i++){const t=k+i/N,x=X0+t*BW,c=Math.cos(2*Math.PI*CYC*t);
+      pc+=((k||i)?'L':'M')+x.toFixed(1)+' '+(rows[1]-c*A).toFixed(1)+' ';
+      pr+=((k||i)?'L':'M')+x.toFixed(1)+' '+(rows[2]-m*c*A).toFixed(1)+' ';}
+    if(S.key!=='BPSK'){const a=Math.abs(m)*A;s+=ln(xa,rows[2]-a,xb,rows[2]-a,'var(--amber)',1,'4 3')+ln(xa,rows[2]+a,xb,rows[2]+a,'var(--amber)',1,'4 3');}
+    else if(k>0&&bits[k]!==bits[k-1]){s+=ln(xa,rows[2]-A-6,xa,rows[2]+A+6,'var(--hot)',2);}
+  }
+  s+=pth(pb,'var(--violet)',2)+pth(pc,'var(--carrier)',1.4)+pth(pr,'var(--trace)',1.8);
+  $('svgKey').innerHTML=s;
+  $('keyRule').textContent={ASK:'1 → ×1   0 → ×0.35',OOK:'1 → ×1   0 → ×0',BPSK:'1 → ×1   0 → ×(−1)'}[S.key];
+  $('keyNote').textContent={
+    ASK:'ASK (amplitude shift keying): the size of the carrier changes with the bit. Bit 1 = big wave, bit 0 = small wave. Orange dashed lines = the size of the wave.',
+    OOK:'OOK (on-off keying): a special case of ASK where the small size is exactly 0. Bit 0 switches the carrier off, like a flashlight.',
+    BPSK:'BPSK (binary phase shift keying): the size stays the same. Bit 0 flips the carrier upside down (phase 180°), because multiplying by −1 flips a wave. Red lines = the moments it flips.'}[S.key];
+}
+
+/* Step 2: spectrum */
+function drawSpec(){
+  const R=+$('specRate').value,X0=80,X1=650,W=X1-X0;let s='';
+  const ty=100,ta=48,y=v=>(ty-v*ta).toFixed(1);
+  s+=tx(12,24,'Time','start','t-p');
+  s+=ln(X0,ty,X1,ty,'var(--line-strong)',0.6);
+  s+=tx(X0-8,ty-ta+4,S.spec==='ook'?'1':'+1','end')+tx(X0-8,ty+4,'0','end');if(S.spec!=='ook')s+=tx(X0-8,ty+ta+4,'−1','end');
+  [0,0.5,1,1.5,2].forEach(t=>{const x=X0+t/2*W;s+=ln(x,ty+ta+4,x,ty+ta+9,'var(--muted)',0.8)+tx(x,ty+ta+24,t,'middle');});
+  s+=tx(X1,ty+ta+42,'t in ms','end');
+  let p='';
+  if(S.spec==='sine'){for(let i=0;i<=800;i++){const t=i/800*2;p+=(i?'L':'M')+(X0+t/2*W).toFixed(1)+' '+y(Math.sin(2*Math.PI*R*t))+' ';}}
+  else{const Tb=1/R,nb=Math.ceil(2/Tb);for(let k=0;k<nb;k++){const v=S.spec==='ook'?pat[k%32]:2*pat[k%32]-1,xa=X0+k*Tb/2*W,xb=Math.min(X1,X0+(k+1)*Tb/2*W);p+=(k?'L':'M')+xa.toFixed(1)+' '+y(v)+' L'+xb.toFixed(1)+' '+y(v)+' ';}}
+  s+=pth(p,'var(--trace)',1.8);
+  const fb=360,fh=135,F=20,fx=f=>X0+f/F*W;
+  s+=tx(12,212,'Spectrum','start','t-p');
+  s+=ln(X0,fb,X1,fb,'var(--line-strong)',0.8);
+  [0,5,10,15,20].forEach(f=>{const x=fx(f);s+=ln(x,fb,x,fb+5,'var(--muted)',0.8)+tx(x,fb+20,f,'middle');});
+  s+=tx(X1,fb+38,'f in kHz','end');
+  const line=(f,a)=>{const x=fx(f);return ln(x,fb,x,fb-a*fh,'var(--hot)',2.4)+dot(x,fb-a*fh,'var(--hot)',4);};
+  if(S.spec==='sine'){s+=line(R,1)+tx(fx(R)+8,fb-fh+4,R+' kHz','start','t-p');}
+  else{const amp=S.spec==='ook'?0.55:0.9;let q='';for(let i=0;i<=600;i++){const f=i/600*F;q+=(i?'L':'M')+fx(f).toFixed(1)+' '+(fb-sinc2(f/R)*amp*fh).toFixed(1)+' ';}
+    s+=pth(q,'var(--trace)',1.8);
+    for(let k=1;k*R<=F;k++)s+=dot(fx(k*R),fb,'var(--amber)');
+    s+=tx(fx(R)+6,fb-12,'first zero = '+R+' kHz');
+    if(S.spec==='ook')s+=line(0,1)+tx(fx(0)+8,fb-fh+4,'DC line (0 Hz)','start','t-p');}
+  $('svgSpec').innerHTML=s;
+  $('specRo').textContent=S.spec==='sine'?`${R} kHz · period ${Math.round(1000/R)} µs`:`${R} kHz · T = ${Math.round(1000/R)} µs`;
+  $('specNote').textContent={sine:'A pure sine wave has only one frequency, so the spectrum is one single line. Move the slider: the line moves with it.',
+    ook:'Bits 0 / 1: a spread-out hill (sinc²) with zeros (orange dots) at 1/T, 2/T, 3/T … The average of 0 and 1 is not zero, so there is also a DC line at 0 Hz. Faster bits make the hill wider.',
+    bpsk:'Bits −1 / +1: the same hill and the same zeros. The average of −1 and +1 is zero, so there is no DC line.'}[S.spec];
+}
+
+/* Step 3: product = sum */
+function drawMix(){
+  const F=+$('mixF').value,X0=190,X1=660,W=X1-X0;
+  const rows=[
+    {n:`cos(${F} kHz)`,d:'the signal',f:t=>Math.cos(2*Math.PI*F*t),c:'var(--violet)'},
+    {n:'cos(20 kHz)',d:'the carrier',f:t=>Math.cos(2*Math.PI*20*t),c:'var(--carrier)'},
+    {n:'Product',d:'row 1 × row 2',f:t=>Math.cos(2*Math.PI*F*t)*Math.cos(2*Math.PI*20*t),c:'var(--trace)'},
+    {n:`½ cos(${20-F} kHz)`,d:'difference wave',f:t=>0.5*Math.cos(2*Math.PI*(20-F)*t),c:'var(--trace-2)'},
+    {n:`½ cos(${20+F} kHz)`,d:'sum wave',f:t=>0.5*Math.cos(2*Math.PI*(20+F)*t),c:'var(--trace-2)'},
+    {n:'Row 4 + row 5',d:'same as row 3',f:t=>0.5*Math.cos(2*Math.PI*(20-F)*t)+0.5*Math.cos(2*Math.PI*(20+F)*t),c:'var(--trace)'}];
+  const RH=74,top=20,A=26;let s='';
+  rows.forEach((r,i)=>{const y0=top+i*RH+RH/2;
+    s+=tx(14,y0-3,r.n,'start','t-p')+tx(14,y0+15,r.d);
+    s+=ln(X0,y0,X1,y0,'var(--line)',0.8);
+    let p='';for(let k=0;k<=1200;k++){const t=k/1200*0.5;p+=(k?'L':'M')+(X0+k/1200*W).toFixed(1)+' '+(y0-r.f(t)*A).toFixed(1)+' ';}
+    s+=pth(p,r.c,1.5);
+    if(i===2)s+=ln(14,y0+RH/2,X1,y0+RH/2,'var(--line-strong)',0.8,'2 4');
+  });
+  s+=tx(X1,top+RH*6+10,'time: 0 to 0.5 ms','end');
+  $('svgMix').innerHTML=s;$('mixRo').textContent=F+' kHz';
+}
+
+/* Step 4: modulate / demodulate */
+function drawModem(){
+  const St=+S.modemSt,F=+$('modemF').value,Ty=St>=4?'bits':S.modemTy,X0=80,X1=650,W=X1-X0;let s='';
+  const ty=100,ta=50,yv=v=>(ty-v*ta).toFixed(1);
+  const m=t=>Ty==='sine'?Math.cos(2*Math.PI*F*t):(2*pat[Math.min(Math.floor(t*F),F-1)%32]-1);
+  const c=t=>Math.cos(2*Math.PI*20*t);
+  const N=1600;
+  /* integrate and dump: add up m·c² during each bit, scaled so a full bit ends at ±1; reset at each new bit */
+  const ints=[],ends=[];{let acc=0,kp=0;for(let i=0;i<=N;i++){const t=i/N,k=Math.min(Math.floor(t*F),F-1);
+    if(k!==kp){ends[kp]=acc*2*F;acc=0;kp=k;}if(i>0&&Math.floor(t*F)===k)acc+=m(t)*c(t)*c(t)/N;ints[i]=acc*2*F;}ends[kp]=acc*2*F;}
+  const kOf=i=>Math.min(Math.floor(i/N*F),F-1);
+  const held=i=>{const k=kOf(i);return k>0?ends[k-1]:null;};
+  const dec=i=>{const h=held(i);return h===null?null:(h>0?1:-1);};
+  const val=i=>{const t=i/N;return St===1?m(t):St===2?m(t)*c(t):St===3?m(t)*c(t)*c(t):St===4?ints[i]:St===5?held(i):dec(i);};
+  const path=fn=>{let p='',pen=false;for(let i=0;i<=N;i++){const v=fn(i);if(v===null){pen=false;continue;}p+=(pen?'L':'M')+(X0+i/N*W).toFixed(1)+' '+yv(v)+' ';pen=true;}return p;};
+  s+=tx(12,22,'Time (1 ms)','start','t-p');
+  s+=ln(X0,ty,X1,ty,'var(--line)',0.8);
+  if(St>=4)for(let k=0;k<=F;k++){const x=X0+k/F*W;s+=ln(x,ty-ta-8,x,ty+ta+6,'var(--line-strong)',0.6,'3 4');}
+  [0,0.25,0.5,0.75,1].forEach(t=>s+=tx(X0+t*W,ty+ta+20,t,'middle'));
+  s+=tx(X1,ty+ta+36,'t in ms','end');
+  if(St===2){s+=pth(path(i=>m(i/N)),'var(--amber)',1.3,'5 4')+pth(path(i=>-m(i/N)),'var(--amber)',1.3,'5 4');}
+  if(St===3)s+=pth(path(i=>0.5*m(i/N)),'var(--amber)',1.3,'5 4');
+  if(St===5)s+=pth(path(i=>ints[i]),'var(--carrier)',1.2,'',0.45);
+  if(St===6)s+=pth(path(i=>m(i/N)),'var(--carrier)',1.4,'5 4');
+  if(St===5||St===6)s+=ln(X0,ty,X1,ty,'var(--s-dec)',1.4,'6 4')+tx(X1,ty-6,'threshold 0 V','end','t-m','fill:var(--s-dec)');
+  s+=pth(path(val),'var(--trace)',St>=4?2:1.4);
+  if(St===4||St===5)ends.forEach((v,k)=>s+=dot(X0+(k+1)/F*W,yv(v),'var(--amber)',4));
+  const fb=385,fh=125,FM=48,fx=f=>X0+f/FM*W;
+  s+=tx(12,218,'Frequency (spectrum)','start','t-p');
+  const band=(a,b,col)=>`<rect x="${fx(a)}" y="${fb-fh-14}" width="${fx(b)-fx(a)}" height="${fh+14}" style="fill:${col};opacity:.09"/>`;
+  s+=band(0,10,'var(--violet)')+band(12,28,'var(--trace-2)')+band(32,48,'var(--carrier)');
+  s+=tx(fx(5),fb-fh-20,'base-band','middle','t-m','fill:var(--violet)');
+  s+=tx(fx(20),fb-fh-20,'pass-band (20 kHz)','middle','t-m','fill:var(--trace-2)');
+  s+=tx(fx(40),fb-fh-20,'40 kHz (not needed)','middle');
+  s+=ln(X0,fb,X1,fb,'var(--line-strong)',0.8);
+  [0,8,16,20,24,32,40,48].forEach(f=>s+=tx(fx(f),fb+18,f,'middle'));
+  s+=tx(X1,fb+34,'f in kHz','end');
+  const line=(f,a,lbl)=>{if(f<0||f>FM)return '';const x=fx(f);return ln(x,fb,x,fb-a*fh,'var(--hot)',2.4)+dot(x,fb-a*fh,'var(--hot)',4)+(lbl?tx(x,fb-a*fh-8,lbl,'middle','t-p'):'');};
+  const sc=(f,c0)=>sinc2((f-c0)/F);
+  const cont=fn=>{let q='';for(let i=0;i<=600;i++){const f=i/600*FM;q+=(i?'L':'M')+fx(f).toFixed(1)+' '+(fb-fn(f)*fh).toFixed(1)+' ';}return pth(q,'var(--trace)',1.8);};
+  if(Ty==='sine'){
+    if(St===1)s+=line(F,1,F+' kHz');
+    if(St===2)s+=line(20-F,0.5,''+(20-F))+line(20+F,0.5,''+(20+F));
+    if(St===3)s+=line(F,0.5,''+F)+line(40-F,0.25,''+(40-F))+line(40+F,0.25,''+(40+F));
+    if(St===4)s+=line(F,0.5,F+' kHz');
+  }else{
+    if(St===1)s+=cont(f=>sc(f,0)*0.95);
+    if(St===2)s+=cont(f=>sc(f,20)*0.5);
+    if(St===3)s+=cont(f=>sc(f,0)*0.5+sc(f,40)*0.25);
+    if(St===4)s+=cont(f=>sc(f,0)*0.5);
+    if(St===5||St===6)s+=cont(f=>sc(f,0)*0.95);
+  }
+  $('svgModem').innerHTML=s;$('modemRo').textContent=F+(Ty==='bits'?' kHz bit rate':' kHz');
+  const sine={1:`Step 1: Original (base-band): one ${F} kHz sine wave gives one line.`,
+    2:`Step 2: × 20 kHz carrier (RF_Out): difference 20 − ${F} = ${20-F} kHz and sum 20 + ${F} = ${20+F} kHz. The ${F} kHz line is gone; two lines sit next to 20 kHz = pass-band. Orange dashed lines = the size of the wave, which follows the original signal.`,
+    3:`Step 3: × 20 kHz again (Demod_Out): difference and sum again → ${F} kHz (the original is back) and ${40-F} / ${40+F} kHz near 40 kHz. Orange dashed line = the average, half of the original.`,
+    4:`Step 4: The integrator removes the 40 kHz part. Only the original ${F} kHz signal is left, at half size.`};
+  const bits={1:`Step 1: Original bits (base-band, Mod_In): a hill around 0 Hz with zeros every ${F} kHz.`,
+    2:`Step 2: × 20 kHz carrier (RF_Out): the whole hill moves to 20 kHz = pass-band. Zeros at 20 ± ${F} kHz.`,
+    3:`Step 3: × 20 kHz again (Demod_Out): the hill comes back to 0 Hz, plus a copy around 40 kHz. The bits are back, with a fast wiggle on top.`,
+    4:`Step 4: Integrate and dump (Int_Out): during each bit the integrator adds up Demod_Out, so it climbs (bit 1) or falls (bit 0) like a ramp. At the start of the next bit, Discharge empties it back to 0. While adding up, the fast 40 kHz wiggle cancels out, so in the spectrum the 40 kHz copy is gone. Orange dots = the value at the end of each bit.`,
+    5:`Step 5: Sample and hold (Int_S&H_Out): at the end of each bit, the S&H reads the orange dot and holds it flat for the whole next bit. The ramp (light gray) becomes a step signal again, one bit late. Green dashed line = the threshold.`,
+    6:`Step 6: Decide (Det_Out): above the threshold → 1, below → 0. These are the received bits. Compare with the gray dashed line (step 1, the bits that were sent): the same pattern, just one bit late. The spectrum is the same hill as in step 1.`};
+  $('modemNote').textContent=(St>=4&&S.modemTy==='sine'?'Steps 4 to 6 work bit by bit, so they always show random bits. ':'')+(Ty==='sine'?sine:bits)[St];
+}
+
+/* Step 5: all lab signals, with the colored circuit */
+const SIGS=[['mod','Mod_In'],['car','Carrier_In'],['rf','RF_Out / RF_In'],['dem','Demod_Out'],['clk','Clock_In'],['dis','Discharge'],['int','Int_Out'],['shc','S&H clk'],['sh','Int_S&H_Out'],['dec','Dec_Level'],['det','Det_Out']];
+const sv_=k=>k?`var(--s-${k})`:'var(--muted)';
+S.labFocus=null;S.labSec='all';
+const PIN={
+  mod:'<b style="color:var(--s-mod)">Mod_In</b> — the bits you want to send, from the PNG: 1 or 0 as a voltage. The Mod_In_Offset knob sets the levels (0 and 1 for OOK, −1 and +1 for BPSK).',
+  car:'<b style="color:var(--s-car)">Carrier_In</b> — the 20 kHz sine wave. The modulator and the demodulator both get the same carrier.',
+  rf:'<b style="color:var(--s-rf)">RF_Out / RF_In</b> — the bits multiplied with the carrier: the signal that is “sent”. A cable takes RF_Out to RF_In.',
+  dem:'<b style="color:var(--s-dem)">Demod_Out</b> — the received signal multiplied by the carrier again. The bits are back, with a fast 40 kHz wiggle on top. On the scope it looks upside down, because OP1 inverts.',
+  clk:'<b style="color:var(--s-clk)">Clock_In</b> — the 4 kHz bit clock from the PNG, one tick per bit. The clock generation uses it to make Discharge and S&amp;H clk at the right moments.',
+  dis:'<b style="color:var(--s-dis)">Discharge</b> — a short pulse at the start of each bit that empties the bucket: it closes the switch across C, so the integrator starts again from 0.',
+  int:'<b style="color:var(--s-int)">Int_Out</b> — the bucket’s water level. The integrator (OP2 with C) adds up Demod_Out during one bit: it climbs for a 1 and stays at 0 for a 0 (OOK). The 40 kHz wiggle cancels out. This is the matched filter.',
+  shc:'<b style="color:var(--s-shc)">S&amp;H clk</b> — a short pulse at the end of each bit that says “look at the bucket now”. The Sampling-Point knob moves this moment; it should be when Int_Out is highest.',
+  sh:'<b style="color:var(--s-sh)">Int_S&amp;H_Out</b> — the level written down at that moment. The sample-and-hold keeps this one number flat for a whole bit, so the decision can read it.',
+  dec:'<b style="color:var(--s-dec)">Dec_Level</b> — the threshold line, set with the Decision-Level knob. You measure it here to see where the line is (0.5 V for OOK, 0 V for BPSK).',
+  det:'<b style="color:var(--s-det)">Det_Out</b> — the final answer: 1 if Int_S&amp;H_Out is above Dec_Level, otherwise 0. These are the received bits; the BERM compares them with Mod_In.'};
+function applyFocus(){const f=S.labFocus;const pi=$('pinInfo');if(pi)pi.innerHTML=f?PIN[f]:'<span style="color:var(--muted)">Click a connector on the circuit, a signal name, or a chip to see what that pin is.</span>';
+  document.querySelectorAll('#lab [data-sig]').forEach(el=>el.classList.toggle('sig-dim',!!f&&el.dataset.sig!==f));
+  document.querySelectorAll('#labChips [data-chip]').forEach(b=>b.setAttribute('aria-pressed',String(!!f&&b.dataset.chip===f)));}
+function setFocus(k){S.labFocus=(k&&S.labFocus!==k)?k:null;applyFocus();}
+const TABSIG={all:['mod','car','rf','dem','clk','dis','int','shc','sh','dec','det'],mod:['mod','car','rf'],dem:['rf','car','dem','clk','dis','int','shc','sh','dec','det']};
+function renderChips(){const ks=TABSIG[S.labSec];
+  $('labChips').innerHTML=SIGS.filter(([k])=>ks.includes(k)).map(([k,n])=>`<button class="chip" type="button" data-chip="${k}" aria-pressed="false"><i style="background:var(--s-${k})"></i>${(S.labSec==='dem'&&k==='rf'?'RF_In':n).replace('&','&amp;')}</button>`).join('')+'<button class="chip" type="button" data-chip="" aria-pressed="false">Show all</button>';}
+function buildChips(){renderChips();
+  $('labChips').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(b)setFocus(b.dataset.chip||null);});}
+function drawCircuit(){
+  const w=(pts,k,wd)=>`<polyline points="${pts}" style="fill:none;stroke:${sv_(k)};stroke-width:${wd||(k?2.4:1.2)}"/>`;
+  const term=(x,y,k)=>`<circle cx="${x}" cy="${y}" r="5.5" style="fill:var(--surface);stroke:${sv_(k)};stroke-width:2"/><circle cx="${x}" cy="${y}" r="1.8" style="fill:${sv_(k)}"/>`;
+  const lbl=(x,y,t,k,a)=>`<text x="${x}" y="${y}" text-anchor="${a||'start'}" class="t-mono" style="font-size:12px;font-weight:500;fill:${sv_(k)}">${t}</text>`;
+  const box=(x,y,bw,bh,t,sub)=>`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="4" style="fill:var(--surface);stroke:var(--line-strong);stroke-width:1"/>`+tx(x+bw/2,y+bh/2+(sub?-3:5),t,'middle','t-p')+(sub?tx(x+bw/2,y+bh/2+12,sub,'middle'):'');
+  const res=(x,y)=>`<rect x="${x}" y="${y-6}" width="30" height="12" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.2"/>`;
+  const mix=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.2"/><path d="M${cx-r*.6} ${cy-r*.6}L${cx+r*.6} ${cy+r*.6}M${cx+r*.6} ${cy-r*.6}L${cx-r*.6} ${cy+r*.6}" style="stroke:var(--fg);stroke-width:1.2"/>`;
+  const op=(x,y,name)=>`<path d="M${x} ${y-20}L${x} ${y+20}L${x+40} ${y}Z" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.2"/>`+tx(x+5,y+4,name,'start','t-m');
+  const nd=(x,y,k)=>dot(x,y,k?sv_(k):'var(--fg)',3);
+  const g=(k,inner)=>`<g data-sig="${k}">${inner}</g>`;
+  let s='';
+  /* Inputs on the left (x=40), outputs in one column on the right (x=640), signal flows left to right */
+  const OX=640;
+  const frame=(y,h,t)=>`<rect x="10" y="${y}" width="740" height="${h}" rx="6" style="fill:none;stroke:var(--line-strong);stroke-dasharray:4 4"/>`+tx(22,y+20,t,'start','t-p');
+  /* Top band: modulator. Bottom band: demodulator (drawn below, shifted down by 100) */
+  let top=frame(10,100,'Modulator');
+  top+=mix(330,72,16);
+  top+=g('mod',w('46,50 330,50 330,56','mod')+term(40,50,'mod')+lbl(54,44,'Mod_In','mod'));
+  top+=g('car',w('46,95 330,95 330,88','car')+term(40,95,'car')+lbl(54,89,'Carrier_In','car'));
+  top+=g('rf',w('346,72 '+(OX-6)+',72','rf')+term(OX,72,'rf')+lbl(OX+12,76,'RF_Out','rf'));
+  s+=g('clk',w('286,75 330,75','clk')+term(280,75,'clk')+lbl(280,61,'Clock_In','clk','middle'));
+  s+=box(330,45,160,60,'Clock generation','Sampling-Point knob');
+  s+=g('shc',`<line x1="490" y1="75" x2="514" y2="75" style="stroke:var(--s-shc);stroke-width:2.2" marker-end="url(#ah)"/>`+lbl(520,79,'S&amp;H clk','shc'));
+  s+=g('dis',w('350,105 350,150 '+(OX-6)+',150','dis')+w('350,150 350,196','dis')+nd(350,150,'dis')+term(OX,150,'dis')+lbl(OX+12,154,'Discharge','dis'));
+  s+=w('46,195 110,195')+res(110,195)+w('140,195 175,195 175,280')+term(40,195)+lbl(28,184,'Noise_In');
+  s+=mix(110,280,14);
+  s+=g('rf',w('46,240 110,240 110,266','rf')+term(40,240,'rf')+lbl(54,233,'RF_In','rf'));
+  s+=g('car',w('46,320 110,320 110,294','car')+term(40,320,'car')+lbl(28,342,'Carrier_In','car'));
+  s+=w('124,280 135,280')+res(135,280)+w('165,280 195,280')+nd(175,280);
+  s+=w('185,280 185,245 197,245')+res(197,245)+w('227,245 250,245 250,280')+nd(185,280);
+  s+=op(195,280,'OP1');
+  s+=g('dem',w('235,280 265,280','dem')+w('250,280 250,385 '+(OX-6)+',385','dem')+nd(250,280,'dem')+term(OX,385,'dem')+lbl(OX+12,389,'Demod_Out','dem'));
+  s+=res(265,280)+w('295,280 325,280')+nd(310,280);
+  s+=w('310,280 310,240 334,240')+`<line x1="334" y1="231" x2="334" y2="249" style="stroke:var(--fg);stroke-width:1.6"/><line x1="340" y1="231" x2="340" y2="249" style="stroke:var(--fg);stroke-width:1.6"/>`+w('340,240 380,240 380,280')+tx(352,234,'C','start','t-m');
+  s+=w('310,240 310,205 330,205')+w('330,205 355,193')+w('357,205 380,205 380,240')+tx(392,209,'switch');
+  s+=op(325,280,'OP2');
+  s+=g('int',w('365,280 420,280','int')+w('395,280 395,220 '+(OX-6)+',220','int')+nd(380,280,'int')+nd(395,280,'int')+term(OX,220,'int')+lbl(OX+12,224,'Int_Out','int'));
+  s+=g('shc',`<line x1="440" y1="246" x2="440" y2="263" style="stroke:var(--s-shc);stroke-width:2.2" marker-end="url(#ah)"/>`+lbl(440,241,'S&amp;H clk','shc','middle'));
+  s+=box(420,266,40,28,'S&amp;H');
+  s+=g('sh',w('460,280 '+(OX-6)+',280','sh')+w('490,280 490,300','sh')+nd(490,280,'sh')+term(OX,280,'sh')+lbl(OX+12,284,'Int_S&amp;H_Out','sh'));
+  s+=box(465,300,50,30,'DEC');
+  s+=g('det',w('515,315 '+(OX-6)+',315','det')+term(OX,315,'det')+lbl(OX+12,319,'Det_Out','det'));
+  s+=g('dec',w('490,330 490,350 '+(OX-6)+',350','dec')+w('458,350 490,350','dec')+`<line x1="462" y1="364" x2="482" y2="336" style="stroke:var(--s-dec);stroke-width:1.4" marker-end="url(#ah)"/>`+nd(490,350,'dec')+term(OX,350,'dec')+lbl(OX+12,354,'Dec_Level','dec')+tx(452,354,'Decision-Level knob','end','t-m','fill:var(--s-dec)'));
+  s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`+(S.labSec==='dem'?'':top)+(S.labSec==='mod'?'':'<g transform="translate(0,'+(S.labSec==='dem'?-115:0)+')">'+frame(125,375,'Demodulator')+'<g transform="translate(0,100)">'+s+'</g></g>');
+  $('svgCircuit').setAttribute('viewBox','0 0 760 '+(S.labSec==='mod'?120:S.labSec==='dem'?395:510));
+  $('svgCircuit').innerHTML=s;
+}
+function drawLab(){
+  const M=S.labM,bits=[1,0,1,1,0,0,1,0],NB=8,X0=120,X1=660,W=X1-X0,BW=W/NB,N=120,CYC=5,ook=M==='OOK',dem=S.labSec==='dem';
+  const name=(x,y,t,k)=>tx(x,y,t.replace('&','&amp;'),'start','t-mono','font-size:12px;font-weight:500;fill:'+sv_(k));
+  const pick=(m,d,dAll)=>S.labSec==='mod'?[['Modulator',m]]:S.labSec==='dem'?[['Demodulator',d]]:[['Modulator',m],['Demodulator',dAll]];
+  const lay=(secs,top,RH,yfn)=>{const HD=22,GAP=12,ys=[];let cur=top,b='';
+    secs.forEach(([nm,rs])=>{const n=rs.length;
+      b+=`<rect x="4" y="${cur}" width="672" height="${HD+n*RH}" rx="8" style="fill:var(--bg);stroke:var(--line-strong);stroke-width:1"/>`+tx(12,cur+15,nm.toUpperCase(),'start','t-m','letter-spacing:.08em;font-weight:600;fill:var(--fg)');
+      for(let i=0;i<n;i++)ys.push(yfn(cur+HD,i));cur+=HD+n*RH+GAP;});
+    return {b,ys,H:cur-GAP,rows:secs.flatMap(x=>x[1])};};
+  /* Time domain */
+  {
+    let s='';
+    const DEMT=[['RF_In','rf','rf'],['Demod_Out','de','dem'],['Clock_In','clk','clk'],['Discharge','dis','dis'],['Int_Out','it','int'],['S&H clk','shc','shc'],['Int_S&H_Out','sh','sh'],['Det_Out','dt','det']];
+    const LT=lay(pick([['Mod_In','m','mod'],['Carrier_In','c','car'],['RF_Out','rf','rf']],DEMT,DEMT.slice(1)),34,52,(y,i)=>y+i*52+26),rows=LT.rows;
+    const RH=52,top=34,th=ook?0.5:0,h=RH*0.36,d={m:[],c:[],rf:[],de:[],clk:[],dis:[],it:[],shc:[],sh:[],dt:[]},xs=[],ends=[];
+    let held=null,hd=null;
+    for(let k=0;k<NB;k++){let acc=0;const mv=ook?bits[k]:2*bits[k]-1;
+      for(let i=0;i<=N;i++){const t=k+i/N,cv=Math.cos(2*Math.PI*CYC*t),dv=mv*cv*cv;if(i>0)acc+=dv/N;
+        xs.push(X0+t*BW);d.m.push(mv);d.c.push(cv);d.rf.push(mv*cv);d.de.push(dv);d.dis.push(i<N*0.06?1:0);d.clk.push(i<N/2?1:0);d.shc.push(i>N*0.93?1:0);d.it.push(2*acc);d.sh.push(held);d.dt.push(hd);}
+      held=2*acc;hd=held>th?1:0;ends.push(held);}
+    const H=LT.H;s+=LT.b;
+    for(let k=0;k<=NB;k++){const x=X0+k*BW;s+=ln(x,top-6,x,H,'var(--line-strong)',0.6,'3 4');}
+    bits.forEach((b,k)=>s+=tx(X0+(k+.5)*BW,top-14,b,'middle','t-b'));
+    s+=tx(10,top-14,'sent bits','start','t-m');
+    const pp=(v,y0)=>{let p='',pen=false;for(let i=0;i<xs.length;i++){if(v[i]===null){pen=false;continue;}p+=(pen?'L':'M')+xs[i].toFixed(1)+' '+(y0-v[i]*h).toFixed(1)+' ';pen=true;}return p;};
+    rows.forEach(([nm,key,sg],r)=>{const y0=LT.ys[r];let gg='';
+      gg+=name(10,y0+4,nm,sg)+ln(X0,y0,X1,y0,'var(--line)',0.8)+pth(pp(d[key],y0),sv_(sg),1.7);
+      if(key==='it')ends.forEach((v,k)=>gg+=dot(X0+(k+1)*BW,y0-v*h,'var(--s-sh)'));
+      s+=`<g data-sig="${sg}">${gg}</g>`;
+      if(key==='sh'){const yt=y0-th*h;s+=`<g data-sig="dec">${ln(X0,yt,X1,yt,'var(--s-dec)',1.6,'6 4')}${tx(10,y0+20,'Dec_Level (dashed)','start','t-m','fill:var(--s-dec)')}</g>`;}
+    });
+    $('svgLabT').setAttribute('viewBox',`0 0 680 ${H+10}`);$('svgLabT').innerHTML=s;
+  }
+  /* Frequency domain */
+  {
+    let s='';
+    const LF=lay(pick([['Mod_In','mod'],['Carrier_In','car'],['RF_Out','rf']],[['RF_In','rf'],['Carrier_In','car'],['Demod_Out','dem']],[['Demod_Out','dem']]),16,84,(y,i)=>y+(i+1)*84-12),rows=LF.rows;
+    const RH=84,top=16,F=48,fx=f=>X0+f/F*W,sc=(f,c)=>sinc2((f-c)/4),H=LF.H;s+=LF.b;
+    [0,8,16,20,24,32,40,48].forEach(f=>s+=ln(fx(f),top,fx(f),H,'var(--line)',0.6,'3 4')+tx(fx(f),H+16,f,'middle'));
+    s+=tx(X1,H+34,'f in kHz','end');
+    rows.forEach(([nm,sg],r)=>{const yb=LF.ys[r],h=RH-26,col=sv_(sg);let gg=name(10,yb-h/2+4,nm,sg);
+      gg+=ln(X0,yb,X1,yb,'var(--line-strong)',0.8);
+      let cont=null,lines=[];
+      if(nm==='Mod_In'){cont=f=>sc(f,0);if(ook)lines=[[0,1]];}
+      if(nm==='Carrier_In')lines=[[20,1]];
+      if(nm==='RF_Out'||nm==='RF_In'){cont=f=>sc(f,20);if(ook)lines=[[20,1]];}
+      if(nm==='Demod_Out'){cont=f=>sc(f,0)+0.5*sc(f,40);if(ook)lines=[[0,1],[40,0.5]];}
+      if(cont){let p='';for(let i=0;i<=480;i++){const f=i*F/480;p+=(i?'L':'M')+fx(f).toFixed(1)+' '+(yb-cont(f)*h*0.7).toFixed(1)+' ';}gg+=pth(p,col,1.7);}
+      lines.forEach(([f,a])=>{const x=fx(f);gg+=ln(x,yb,x,yb-a*h,col,3)+dot(x,yb-a*h,col,4.5);});
+      s+=`<g data-sig="${sg}">${gg}</g>`;
+    });
+    $('svgLabF').setAttribute('viewBox',`0 0 680 ${H+42}`);$('svgLabF').innerHTML=s;
+  }
+  const mt=ook?'OOK: bit 1 = carrier on, bit 0 = carrier off.':'BPSK: bit 1 = carrier, bit 0 = flipped carrier (same size).';
+  const noteFor=d2=>d2
+    ?mt+' Time: every bit, Discharge empties the integrator, Int_Out fills up, S&H clk reads it at the end (dots), Int_S&H_Out holds that value, and Det_Out compares it with Dec_Level'+(ook?' (0.5 V)':' (0 V)')+'. Int_S&H_Out and Det_Out are one bit late, because the decision can only happen at the end of a bit. Frequency: multiplying by the carrier again brings the hill back to 0 Hz and makes a copy at 40 kHz; the integrator removes the 40 kHz part. On the real board OP1 inverts, so Demod_Out looks upside down on the scope; OP2 inverts again, so Int_Out has the sign shown here.'
+    :mt+' Time: RF_Out = Mod_In × Carrier_In. Frequency: the hill of the bits around 0 Hz moves to 20 kHz, with zeros at 16 and 24 kHz.'+(ook?' Bits 0/1 have a DC part, so there is a DC line at 0 Hz in Mod_In and a carrier line at 20 kHz in RF_Out.':' Bits −1/+1 have no DC part, so there is no DC line and no carrier line at 20 kHz.');
+  $('labNote').textContent=S.labSec==='all'?'Modulator — '+noteFor(false)+' Demodulator — '+noteFor(true).replace(mt+' ',''):noteFor(dem);
+  applyFocus();
+}
+
+/* Step 6: noise and BER */
+function erfc(z){const a=Math.abs(z),t=1/(1+0.3275911*a),y=t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-a*a);return z>=0?y:2-y;}
+const Q=x=>0.5*erfc(x/Math.SQRT2);
+const sup=n=>String(n).split('').map(ch=>({'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'})[ch]).join('');
+function fmtBer(b){if(b<1e-6)return 'below 10⁻⁶';if(b>=0.01)return b.toFixed(3);const e=Math.floor(Math.log10(b));return (b/Math.pow(10,e)).toFixed(1)+' × 10'+sup(e);}
+function nzLevels(){return S.nzM==='OOK'?[0,1]:[-0.5,0.5];}
+function syncThrRange(center){const [lo,hi]=nzLevels(),el=$('nzThr');el.min=lo;el.max=hi;if(center)el.value=((lo+hi)/2).toFixed(2);}
+function drawNoise(){
+  const [lo,hi]=nzLevels(),sg=+$('nzSigma').value,thr=+$('nzThr').value;
+  const d0=lo-1,d1=hi+1,X0=50,X1=640,W=X1-X0,base=225,Hh=150,xp=v=>X0+(v-d0)/(d1-d0)*W;
+  const pdf=(x,mu)=>Hh*(0.08/sg)*Math.exp(-((x-mu)*(x-mu))/(2*sg*sg));
+  let s='';
+  s+=ln(X0,base,X1,base,'var(--fg)',1);
+  const curve=(mu,col)=>{let p='';for(let i=0;i<=400;i++){const x=d0+i/400*(d1-d0);p+=(i?'L':'M')+xp(x).toFixed(1)+' '+(base-Math.min(pdf(x,mu),Hh+20)).toFixed(1)+' ';}return pth(p,col,2);};
+  const tail=(mu,from,to)=>{let p=`M${xp(from).toFixed(1)} ${base} `;for(let i=0;i<=200;i++){const x=from+i/200*(to-from);p+=`L${xp(x).toFixed(1)} ${(base-Math.min(pdf(x,mu),Hh+20)).toFixed(1)} `;}p+=`L${xp(to).toFixed(1)} ${base} Z`;return `<path d="${p}" style="fill:var(--hot);opacity:.45;stroke:none"/>`;};
+  s+=tail(lo,thr,d1)+tail(hi,d0,thr);
+  s+=curve(lo,'var(--violet)')+curve(hi,'var(--trace-2)');
+  s+=ln(xp(thr),38,xp(thr),base+4,'var(--amber)',1.6,'6 4');
+  s+=tx(xp(thr),28,'Threshold '+thr.toFixed(2)+' V','middle','t-p','fill:var(--amber)');
+  s+=ln(xp(lo),base,xp(lo),base+6,'var(--fg)',1)+ln(xp(hi),base,xp(hi),base+6,'var(--fg)',1);
+  s+=tx(xp(lo),base+22,'bit 0 level ('+lo+' V)','middle','t-p','fill:var(--violet)');
+  s+=tx(xp(hi),base+22,'bit 1 level ('+(hi>0?'+':'')+hi+' V)','middle','t-p','fill:var(--trace-2)');
+  s+=tx(340,base+50,'Shaded = noise pushed the value to the wrong side = bit error','middle');
+  $('svgNoise').innerHTML=s;
+  const ber=0.5*Q((thr-lo)/sg)+0.5*Q((hi-thr)/sg);
+  const rms=Math.sqrt((lo*lo+hi*hi)/2),snr=10*Math.log10(rms*rms/(sg*sg));
+  $('nzBer').textContent=fmtBer(ber);
+  $('nzPpm').textContent=Math.round(ber*1e6).toLocaleString('en-US');
+  $('nzSnr').textContent=snr.toFixed(1)+' dB';
+  $('nzSigmaRo').textContent=sg.toFixed(2)+' V';
+  $('nzThrRo').textContent=thr.toFixed(2)+' V';
+}
+
+/* Theory 3: threshold and BER */
+const berBits=[1,0,1,1,0,0,1,0,1,1,1,0,0,1,0,1,0,0,1,1,0,1,1,0];let berNz=[];
+function gauss(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function newBerNoise(){berNz=berBits.map(()=>gauss());drawBerDots();}
+function drawBerDots(){
+  const sg=+$('berSg').value,th=+$('berTh').value,NB=berBits.length,X0=130,X1=660,SP=(X1-X0)/NB,Y=v=>255-(Math.max(-0.75,Math.min(1.75,v))+0.8)/2.6*190;
+  let s='',err=0;
+  s+=ln(X0,Y(0),X1,Y(0),'var(--line-strong)',0.8,'3 4')+ln(X0,Y(1),X1,Y(1),'var(--line-strong)',0.8,'3 4');
+  s+=tx(12,Y(1)+4,'1 V (bit 1)')+tx(12,Y(0)+4,'0 V (bit 0)');
+  s+=ln(X0,Y(th),X1,Y(th),'var(--s-dec)',2,'7 5')+tx(12,Y(th)+4,'Threshold','start','t-p','fill:var(--s-dec)');
+  s+=tx(12,24,'Sent','start','t-p')+tx(12,302,'Decided','start','t-p');
+  berBits.forEach((b,k)=>{const x=X0+(k+.5)*SP,v=b+sg*berNz[k],d=v>th?1:0,ok=d===b;if(!ok)err++;const col=ok?'var(--trace)':'var(--hot)';
+    s+=`<line x1="${x.toFixed(1)}" y1="${Y(b).toFixed(1)}" x2="${x.toFixed(1)}" y2="${Y(v).toFixed(1)}" style="stroke:${col};stroke-width:1;opacity:.45"/>`+dot(x.toFixed(1),Y(v).toFixed(1),col,ok?4.5:6);
+    s+=tx(x.toFixed(1),24,b,'middle','t-p')+tx(x.toFixed(1),302,d,'middle','t-p',ok?'':'fill:var(--hot)');});
+  $('svgBerDots').innerHTML=s;
+  $('berSgRo').textContent=sg.toFixed(2)+' V';$('berThRo').textContent=th.toFixed(2)+' V';
+  $('berErr').textContent=err+' of '+NB;$('berVal').textContent=err+' ÷ '+NB+' = '+(err/NB).toFixed(2);
+}
+function drawBerCurve(){
+  const X0=70,X1=650,Yt=24,Yb=245,xmin=-4,xmax=14,ymin=-6,ymax=0;
+  const fx=d=>X0+(d-xmin)/(xmax-xmin)*(X1-X0),fy=b=>Yt+(ymax-Math.log10(b))/(ymax-ymin)*(Yb-Yt);
+  let s='';
+  s+=`<rect x="${X0}" y="${fy(1e-4).toFixed(1)}" width="${X1-X0}" height="${(fy(1e-5)-fy(1e-4)).toFixed(1)}" style="fill:var(--trace-2);opacity:.13"/>`;
+  for(let e=0;e>=-6;e--){const y=fy(Math.pow(10,e)).toFixed(1);s+=ln(X0,y,X1,y,'var(--line)',0.7)+tx(X0-8,+y+4,e===0?'1':e===-1?'0.1':'10'+sup(e),'end');}
+  for(let d=-4;d<=14;d+=2){const x=fx(d).toFixed(1);s+=ln(x,Yt,x,Yb,'var(--line)',0.7)+tx(x,Yb+18,d,'middle');}
+  s+=tx((X0+X1)/2,Yb+38,'SNR at the decision point in dB','middle');
+  s+=tx(X0,Yt-10,'BER (log scale)');
+  s+=tx(X0+8,fy(1e-4)+16,'lab stops here (BER 10⁻⁴ … 10⁻⁵)','start','t-m','fill:var(--trace-2);font-weight:500');
+  s+=ln(X0,fy(0.25).toFixed(1),X1,fy(0.25).toFixed(1),'var(--amber)',1.2,'6 4')+tx(X1-6,fy(0.25)-6,'lab starts here: BER ≈ 0.25','end','t-m','fill:var(--amber);font-weight:500');
+  let p='';for(let i=0;i<=360;i++){const d=xmin+i/360*(xmax-xmin),b=Q(Math.sqrt(Math.pow(10,d/10)));if(b<1e-6)break;p+=(i?'L':'M')+fx(d).toFixed(1)+' '+fy(b).toFixed(1)+' ';}
+  s+=pth(p,'var(--trace)',2.4);
+  s+=tx(fx(-3.6),fy(2e-3),'ideal BPSK: BER = Q(√SNR)','start','t-p','fill:var(--trace)');
+  s+=tx(fx(-3.6),fy(2e-3)+16,'your measured points will lie a bit to the right');
+  $('svgBerCurve').innerHTML=s;
+}
+const redraw={key:drawKey,spec:drawSpec,modemSt:drawModem,modemTy:drawModem,labM:drawLab,labSec:()=>{S.labFocus=null;renderChips();drawCircuit();drawLab();},nzM:()=>{syncThrRange(true);drawNoise();}};
+document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S[g.dataset.key]=b.dataset.v;redraw[g.dataset.key]();}));
+$('specRate').addEventListener('input',drawSpec);
+$('mixF').addEventListener('input',drawMix);
+$('modemF').addEventListener('input',drawModem);
+$('nzSigma').addEventListener('input',drawNoise);
+$('nzThr').addEventListener('input',drawNoise);
+$('nzCenter').addEventListener('click',()=>{syncThrRange(true);drawNoise();});
+$('svgCircuit').addEventListener('click',e=>{const el=e.target.closest('[data-sig]');if(el)setFocus(el.dataset.sig);});
+['svgLabT','svgLabF'].forEach(id=>$(id).addEventListener('click',e=>{const el=e.target.closest('[data-sig]');if(el)setFocus(el.dataset.sig);}));
+syncThrRange(true);
+buildChips();drawCircuit();
+$('berSg').addEventListener('input',drawBerDots);$('berTh').addEventListener('input',drawBerDots);$('berNew').addEventListener('click',newBerNoise);
+newBerNoise();drawBerCurve();
+drawKey();drawSpec();drawMix();drawModem();drawLab();drawNoise();
+</script>
+
+</body>
+</html>

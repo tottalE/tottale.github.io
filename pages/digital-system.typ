@@ -1,6 +1,5 @@
 #import "/.inkycap/notebox.typ": *
 #import "../lib/wiki.typ": *
-// 복사 → pages/이름.typ 로 저장. 쓸 부분만 주석 풀기 (VS Code: Cmd + /)
 
 #show: wiki-page.with(
   title: "Digital System",
@@ -11,12 +10,16 @@
 
 With *digital system*, we can learn how to design, implement and evaluate a complex digital system solution with programmable logic for a given technical problem and its requirements.
 
-// #infobox(title: "STM32F4", ("Core", [Cortex-M4]), section("Memory"), ("Flash", [1 MB]))
+#infobox(title: "STM32F4", ("Core", [Cortex-M4]), section("Memory"), ("Flash", [1 MB]))
 
 #toc()
 
-= Section
-...
+= Digital
+
+#callout("tip", title: "A title of your own")[
+You can rename any callout.
+]
+\
 
 // #wlink("uart")[UART]                       위키 링크
 // #link("https://st.com")[ST]                 웹 링크

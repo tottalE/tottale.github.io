@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EL2 Lab 3: Op-amp for CB radio</title>
+<style>
+:root{
+  --fg:#1f2328;--muted:#5b6168;--box:#dde1e5;--btn:#f8f9fa;--btn-line:#c8ccd1;--pressed:#eaecf0;
+  --in:#6a51a3;--out:#1d5fb8;--dc:#72777d;--ok:#2e7d32;--bad:#c62828;--ol:#9aa0a6;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Apple SD Gothic Neo",sans-serif;
+  --mono:Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:#fff;font-family:var(--sans);font-size:16px;line-height:1.75}
+.wrap{max-width:780px;margin:0 auto;padding:32px 16px 48px}
+header h1{font-size:26px;font-weight:600;margin:0 0 4px}
+header p{margin:0 0 24px;color:var(--muted)}
+.widget{display:grid;gap:10px;margin:0 0 40px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-size:14px}
+.controls label{display:flex;align-items:center;gap:8px;flex:1;min-width:240px}
+.controls input[type=range]{flex:1;min-width:0;accent-color:#0645ad}
+.val{font-family:var(--mono);font-size:13px;min-width:78px}
+button{font:inherit;font-size:13.5px;background:var(--btn);border:1px solid var(--btn-line);border-radius:2px;padding:3px 10px;cursor:pointer;color:var(--fg)}
+button:hover{background:#fff}
+button[aria-pressed=true]{background:var(--pressed);font-weight:600}
+.plots{display:grid;gap:10px}
+.two{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.plot{border:1px solid var(--box);background:#fff}
+.plot svg{display:block;width:100%;height:auto;max-width:100%}
+svg text{font-family:var(--sans);font-size:11px;fill:var(--muted)}
+svg .lbl{font-size:12px}
+.cap{font-size:14px;color:var(--muted);min-height:3.4em;margin:0}
+.cap b{color:var(--fg);font-weight:600}
+.part .widget{display:none}
+.part .widget.on{display:grid;margin:0}
+.embed,.embed body{overflow:hidden}
+.embed .wrap{max-width:none;padding:0 2px 6px}
+.embed header{display:none}
+</style>
+<script>
+(function(){var q=new URLSearchParams(location.search).get("part");if(q){document.documentElement.classList.add("part");addEventListener("DOMContentLoaded",function(){q.split(",").forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add("on")})})}})();
+if(window.self!==window.top){
+  document.documentElement.classList.add("embed");
+  addEventListener("DOMContentLoaded",function(){
+    var send=function(){parent.postMessage({wikiFrameHeight:Math.ceil(document.body.getBoundingClientRect().height)+4},"*")};
+    send(); addEventListener("load",send);
+    try{new ResizeObserver(send).observe(document.body)}catch(e){}
+  });
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>EL2 Lab 3: Op-amp for CB radio</h1>
+  <p>Interactive pictures. The text for each picture is on the wiki page.</p>
+</header>
+
+<div class="widget" id="spectrum">
+  <div class="controls"><label>Channel <input type="range" id="sp-c" min="1" max="40" value="1"><span class="val" id="sp-v"></span></label></div>
+  <div class="plots two"><div class="plot" id="sp-f"></div><div class="plot" id="sp-t"></div></div>
+  <p class="cap" id="sp-cap"></p>
+</div>
+
+<div class="widget" id="adc">
+  <div class="controls">
+    <label>Gain <input type="range" id="ad-g" min="1" max="20" step="0.5" value="5"><span class="val" id="ad-gv"></span></label>
+    <label>Offset <input type="range" id="ad-o" min="-0.5" max="1" step="0.05" value="0"><span class="val" id="ad-ov"></span></label>
+  </div>
+  <div class="plot" id="ad-p"></div>
+  <p class="cap" id="ad-cap"></p>
+</div>
+
+<div class="widget" id="summing">
+  <div class="controls"><label>R2 <input type="range" id="su-r" min="100" max="1000" step="10" value="300"><span class="val" id="su-v"></span></label></div>
+  <div class="plot" id="su-p"></div>
+  <p class="cap" id="su-cap"></p>
+</div>
+
+<div class="widget" id="gbw">
+  <div class="controls"><label>Channel <input type="range" id="gb-c" min="1" max="40" value="10"><span class="val" id="gb-v"></span></label></div>
+  <div class="plot" id="gb-p"></div>
+  <p class="cap" id="gb-cap"></p>
+</div>
+
+<div class="widget" id="slew">
+  <div class="controls"><label>Frequency <input type="range" id="sl-f" min="10" max="400" step="5" value="100"><span class="val" id="sl-v"></span></label></div>
+  <div class="plot" id="sl-p"></div>
+  <p class="cap" id="sl-cap"></p>
+</div>
+
+<div class="widget" id="channel">
+  <div class="controls">
+    <label>Channel <input type="range" id="ch-c" min="1" max="40" value="1"><span class="val" id="ch-v"></span></label>
+    <span><button id="ch-m1" aria-pressed="true">1. Real 741</button> <button id="ch-m2" aria-pressed="false">2. Slew rate only</button></span>
+  </div>
+  <div class="plots two"><div class="plot" id="ch-t"></div><div class="plot" id="ch-f"></div></div>
+  <p class="cap" id="ch-cap"></p>
+</div>
+
+</div>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+const C=getComputedStyle(document.documentElement);
+const col=n=>C.getPropertyValue(n).trim();
+const F1=1e3, FC=10e3, AMP=0.05, G=10, SR=0.5e6, GBW=1e6;
+const R1=1e3, R5=10e3;
+const chf=n=>F1+(n-1)*FC;
+
+function svgEl(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function newSvg(host,w,h){host.innerHTML="";return svgEl("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"},host)}
+function txt(s,x,y,t,o={}){const e=svgEl("text",Object.assign({x,y},o),s);e.textContent=t;return e}
+function line(s,x1,y1,x2,y2,stroke,w=1,dash){return svgEl("line",{x1,y1,x2,y2,stroke,"stroke-width":w,"stroke-dasharray":dash||""},s)}
+function poly(s,pts,stroke,w=2,dash){return svgEl("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke,"stroke-width":w,"stroke-dasharray":dash||"","stroke-linejoin":"round"},s)}
+function frame(s,L,T,W,H){svgEl("rect",{x:L,y:T,width:W,height:H,fill:"none",stroke:col("--box")},s)}
+const fmtF=f=>f>=1e6?(f/1e6).toFixed(2)+" MHz":(f/1e3).toFixed(f<1e4?1:0)+" kHz";
+
+/* closed-loop corner of the summing amplifier: noise gain = 1 + R5/(R1||R2) */
+function cornerHz(r2){const par=R1*r2/(R1+r2);return GBW/(1+R5/par)}
+
+/* time simulation: first-order closed loop with a slew limit; returns last period */
+function simulate(f,fc,sr,gain,amp,offset){
+  const n=400,T=1/f,dt=T/n,w=2*Math.PI*fc;let y=offset;const out=[];
+  for(let k=0;k<n*12;k++){const t=k*dt;const x=offset+gain*amp*Math.sin(2*Math.PI*f*t);let st=w*(x-y)*dt;if(Math.abs(st)>Math.abs(x-y))st=x-y;st=Math.max(-sr*dt,Math.min(sr*dt,st));y+=st;if(k>=n*11)out.push(y)}
+  return out;
+}
+function harmonics(sig,nh){const n=sig.length,res=[];for(let h=1;h<=nh;h++){let re=0,im=0;for(let k=0;k<n;k++){const a=2*Math.PI*h*k/n;re+=sig[k]*Math.cos(a);im-=sig[k]*Math.sin(a)}res.push(2*Math.hypot(re,im)/n)}return res}
+
+/* ---------- spectrum ---------- */
+function drawSpectrum(){
+  const c=+document.getElementById("sp-c").value,f=chf(c);
+  document.getElementById("sp-v").textContent=fmtF(f);
+  let s=newSvg(document.getElementById("sp-f"),320,200);const L=40,T=14,W=268,H=150;frame(s,L,T,W,H);
+  const X=fr=>L+fr/400e3*W,Y=v=>T+H-v/0.06*H;
+  for(let n=1;n<=40;n++){const on=n===c;line(s,X(chf(n)),Y(0),X(chf(n)),Y(AMP),on?col("--in"):col("--ol"),on?3:1.2)}
+  [0,100,200,300,400].forEach(k=>txt(s,X(k*1e3),T+H+14,k,{"text-anchor":"middle"}));
+  txt(s,L+W/2,T+H+30,"frequency (kHz)",{"text-anchor":"middle"});
+  txt(s,L-6,Y(AMP)+4,"50 mV",{"text-anchor":"end"});txt(s,L-6,Y(0)+4,"0",{"text-anchor":"end"});
+  s=newSvg(document.getElementById("sp-t"),320,200);frame(s,L,T,W,H);
+  const P=3/f,Yt=v=>T+H/2-v/0.06*(H/2),pts=[];
+  for(let i=0;i<=300;i++){const t=i/300*P;pts.push([L+i/300*W,Yt(AMP*Math.sin(2*Math.PI*f*t))])}
+  line(s,L,Yt(0),L+W,Yt(0),col("--box"));poly(s,pts,col("--in"));
+  txt(s,L-6,Yt(AMP)+4,"+50",{"text-anchor":"end"});txt(s,L-6,Yt(-AMP)+4,"−50",{"text-anchor":"end"});
+  txt(s,L+W/2,T+H+30,"time: 3 periods = "+(P*1e6>=1000?(P*1e3).toFixed(2)+" ms":(P*1e6).toFixed(1)+" µs"),{"text-anchor":"middle"});
+  document.getElementById("sp-cap").innerHTML=`<b>Channel ${c}</b>: f = 1 kHz + ${c-1} · 10 kHz = <b>${fmtF(f)}</b>. In time it is one sine wave, in the spectrum it is one line.`;
+}
+
+/* ---------- adc ---------- */
+function drawAdc(){
+  const g=+document.getElementById("ad-g").value,o=+document.getElementById("ad-o").value;
+  document.getElementById("ad-gv").textContent="× "+g;document.getElementById("ad-ov").textContent=(o>=0?"+":"")+o.toFixed(2)+" V";
+  const s=newSvg(document.getElementById("ad-p"),640,230);const L=46,T=12,W=578,H=186,Y=v=>T+H-(v+0.6)/2.2*H;
+  svgEl("rect",{x:L,y:Y(1),width:W,height:Y(0)-Y(1),fill:"#e8f5e9"},s);frame(s,L,T,W,H);
+  line(s,L,Y(0),L+W,Y(0),col("--ok"),1,"4 3");line(s,L,Y(1),L+W,Y(1),col("--ok"),1,"4 3");
+  txt(s,L+W-4,Y(1)+14,"ADC range 0 … 1 V",{"text-anchor":"end",fill:col("--ok"),class:"lbl"});
+  [-0.5,0,0.5,1,1.5].forEach(v=>txt(s,L-6,Y(v)+4,v,{"text-anchor":"end"}));
+  let seg=[],bad=null;
+  for(let i=0;i<=400;i++){const v=o+g*AMP*Math.sin(4*Math.PI*i/400),b=v<0||v>1,p=[L+i/400*W,Y(v)];
+    if(bad!==null&&b!==bad){seg.push(p);poly(s,seg,bad?col("--bad"):col("--out"));seg=[]}seg.push(p);bad=b}
+  poly(s,seg,bad?col("--bad"):col("--out"));
+  const lo=o-g*AMP,hi=o+g*AMP,use=Math.round((Math.min(hi,1)-Math.max(lo,0))/1*100);
+  const cap=document.getElementById("ad-cap");
+  if(lo<-1e-9||hi>1+1e-9)cap.innerHTML=`Output ${lo.toFixed(2)} … ${hi.toFixed(2)} V. <b style="color:${col("--bad")}">Red parts are outside the ADC range and get cut off.</b>`;
+  else cap.innerHTML=`Output ${lo.toFixed(2)} … ${hi.toFixed(2)} V. It uses <b>${use} %</b> of the ADC range.${use>=99?" Perfect fit: gain × 10 and offset +0.5 V.":""}`;
+}
+
+/* ---------- summing ---------- */
+function drawSumming(){
+  const r2=+document.getElementById("su-r").value*1e3;document.getElementById("su-v").textContent=(r2/1e3)+" kΩ";
+  const dc=-R5/r2*(-15);
+  const s=newSvg(document.getElementById("su-p"),640,230);const L=46,T=12,W=578,H=186,Y=v=>T+H-(v+0.6)/2.2*H;
+  frame(s,L,T,W,H);[-0.5,0,0.5,1,1.5].forEach(v=>txt(s,L-6,Y(v)+4,v,{"text-anchor":"end"}));
+  line(s,L,Y(0),L+W,Y(0),col("--box"));
+  const a=[],b=[],sum=[];
+  for(let i=0;i<=400;i++){const x=L+i/400*W,u=AMP*Math.sin(4*Math.PI*i/400),t1=-R5/R1*u;a.push([x,Y(t1)]);b.push([x,Y(dc)]);sum.push([x,Y(t1+dc)])}
+  poly(s,a,col("--in"),1.5);poly(s,b,col("--dc"),1.5,"6 4");poly(s,sum,col("--out"),2.5);
+  txt(s,L+8,Y(-0.5)+18,"−(R5/R1)·U1",{fill:col("--in"),class:"lbl"});
+  txt(s,L+W-8,Y(dc)-8,"−(R5/R2)·U2 = "+dc.toFixed(2)+" V",{fill:col("--dc"),class:"lbl","text-anchor":"end"});
+  document.getElementById("su-cap").innerHTML=`R1 = 1 kΩ, R5 = 10 kΩ, U2 = −15 V. Signal part: −10 · U1 (purple). DC part: −(10 kΩ / ${r2/1e3} kΩ) · (−15 V) = <b>${dc.toFixed(2)} V</b> (grey). The output u<sub>A</sub> is the sum (blue)${Math.abs(dc-0.5)<0.01?": exactly 0 … 1 V.":"."}`;
+}
+
+/* ---------- gbw ---------- */
+function drawGbw(){
+  const c=+document.getElementById("gb-c").value,f=chf(c),fc=cornerHz(300e3);
+  document.getElementById("gb-v").textContent=fmtF(f);
+  const s=newSvg(document.getElementById("gb-p"),640,260);const L=46,T=12,W=578,H=210;
+  const X=fr=>L+(Math.log10(fr)-3)/3*W,Y=db=>T+H-(db+10)/80*H;frame(s,L,T,W,H);
+  [0,20,40,60].forEach(v=>{txt(s,L-6,Y(v)+4,v,{"text-anchor":"end"});line(s,L,Y(v),L+W,Y(v),col("--box"),0.5)});
+  [[1e3,'1 kHz','start'],[1e4,'10 kHz','middle'],[1e5,'100 kHz','middle'],[1e6,'1 MHz','end']].forEach(([v,t,a])=>{txt(s,X(v),T+H+14,t,{"text-anchor":a});line(s,X(v),T,X(v),T+H,col("--box"),0.5)});
+  txt(s,L-38,T+10,"dB");
+  const ol=[],cl=[];for(let i=0;i<=200;i++){const fr=10**(3+3*i/200);ol.push([X(fr),Y(20*Math.log10(2e5/Math.hypot(1,fr/5)))]);cl.push([X(fr),Y(20*Math.log10(G/Math.hypot(1,fr/fc)))])}
+  poly(s,ol.filter(p=>p[1]>=T),col("--ol"),1.5,"6 4");poly(s,cl,col("--out"),2.5);
+  txt(s,X(2e4),Y(45)+4,"741 alone (open loop)",{fill:col("--ol"),class:"lbl"});
+  line(s,L,Y(14),L+W,Y(14),col("--bad"),1,"4 3");txt(s,L+6,Y(14)-5,"50 % of the low-frequency gain",{fill:col("--bad"),class:"lbl"});
+  for(let n=1;n<=40;n++){const fr=chf(n);svgEl("circle",{cx:X(fr),cy:Y(20*Math.log10(G/Math.hypot(1,fr/fc))),r:n===c?6:2.5,fill:n===c?col("--in"):col("--out")},s)}
+  const g=G/Math.hypot(1,f/fc);
+  document.getElementById("gb-cap").innerHTML=`<b>Channel ${c}</b> (${fmtF(f)}): gain ≈ <b>${g.toFixed(2)}</b> = ${Math.round(g/G*100)} % of the low-frequency gain 10. The corner is at about ${fmtF(fc)} = 1 MHz ÷ 11.`;
+}
+
+/* ---------- slew ---------- */
+function drawSlew(){
+  const fk=+document.getElementById("sl-f").value,f=fk*1e3;document.getElementById("sl-v").textContent=fk+" kHz";
+  const ideal=[],sim=simulate(f,1e12,SR,1,0.5,0),n=sim.length;
+  const s=newSvg(document.getElementById("sl-p"),640,220);const L=46,T=12,W=578,H=176,Y=v=>T+H/2-v/0.6*(H/2);frame(s,L,T,W,H);
+  [-0.5,0,0.5].forEach(v=>txt(s,L-6,Y(v)+4,v,{"text-anchor":"end"}));line(s,L,Y(0),L+W,Y(0),col("--box"));
+  const pts=[];for(let i=0;i<2*n;i++){const x=L+i/(2*n)*W;ideal.push([x,Y(0.5*Math.sin(2*Math.PI*i/n))]);pts.push([x,Y(sim[i%n])])}
+  poly(s,ideal,col("--ol"),1.5,"6 4");poly(s,pts,col("--out"),2.5);
+  const need=2*Math.PI*f*0.5/1e6,okk=need<=0.5;
+  document.getElementById("sl-cap").innerHTML=`Steepest slope a 0.5 V sine needs: 2π · ${fk} kHz · 0.5 V = <b>${need.toFixed(2)} V/µs</b>. The 741 can do 0.5 V/µs. ${okk?"OK: the output (blue) follows the sine (grey).":`<b style="color:${col("--bad")}">Too fast: the output can only climb with straight lines, so it becomes a triangle and gets smaller.</b>`} Limit: f = 0.5 V/µs ÷ (2π · 0.5 V) ≈ 159 kHz.`;
+}
+
+/* ---------- channel (Part 3) ---------- */
+let chMode=1;
+function drawChannel(){
+  const c=+document.getElementById("ch-c").value,f=chf(c);document.getElementById("ch-v").textContent=fmtF(f);
+  const fc=chMode===1?cornerHz(300e3):1e12;
+  const sim=simulate(f,fc,SR,G,AMP,0.5),n=sim.length;
+  let s=newSvg(document.getElementById("ch-t"),320,210);const L=36,T=12,W=272,H=160,Y=v=>T+H-(v+0.1)/1.2*H;frame(s,L,T,W,H);
+  svgEl("rect",{x:L,y:Y(1),width:W,height:Y(0)-Y(1),fill:"#f1f8f1"},s);
+  [0,0.5,1].forEach(v=>txt(s,L-5,Y(v)+4,v,{"text-anchor":"end"}));
+  const ideal=[],pts=[];for(let i=0;i<2*n;i++){const x=L+i/(2*n)*W;ideal.push([x,Y(0.5+0.5*Math.sin(2*Math.PI*i/n))]);pts.push([x,Y(sim[i%n])])}
+  poly(s,ideal,col("--ol"),1.2,"5 4");poly(s,pts,col("--out"),2.2);
+  txt(s,L+W/2,T+H+26,"output u_A (V), 2 periods",{"text-anchor":"middle"});
+  const ac=sim.map(v=>v-0.5),hs=harmonics(ac,7);
+  s=newSvg(document.getElementById("ch-f"),320,210);frame(s,L,T,W,H);
+  const Xh=h=>L+(h-0.5)/7*W,Yh=v=>T+H-v/0.55*H;
+  [0,0.25,0.5].forEach(v=>txt(s,L-5,Yh(v)+4,v,{"text-anchor":"end"}));
+  hs.forEach((a,i)=>{line(s,Xh(i+1),Yh(0),Xh(i+1),Yh(Math.max(a,0.003)),i===0?col("--out"):col("--bad"),i===0?4:3);txt(s,Xh(i+1),T+H+14,(i+1)+"f",{"text-anchor":"middle"})});
+  txt(s,L+W/2,T+H+26,"FFT: lines at f, 2f, 3f …",{"text-anchor":"middle"});
+  const amp=(Math.max(...sim)-Math.min(...sim))/2,h3=hs[2]/hs[0]*100;
+  document.getElementById("ch-cap").innerHTML=`<b>Channel ${c}</b> (${fmtF(f)}): amplitude <b>${amp.toFixed(3)} V</b> = <b>${Math.round(amp/0.5*100)} %</b> of channel 1. ${h3>1?`Extra lines at 3f, 5f … (3f = ${h3.toFixed(0)} % of f): the shape is no longer a clean sine.`:"Only one line at f: the shape is still a sine."} ${chMode===1?"Model: GBW 1 MHz + slew rate 0.5 V/µs.":"Model: slew rate only (as if the GBW were endless)."}`;
+}
+
+function bind(ids,fn){ids.forEach(id=>document.getElementById(id).addEventListener("input",fn));fn()}
+addEventListener("DOMContentLoaded",()=>{
+  bind(["sp-c"],drawSpectrum);bind(["ad-g","ad-o"],drawAdc);bind(["su-r"],drawSumming);
+  bind(["gb-c"],drawGbw);bind(["sl-f"],drawSlew);bind(["ch-c"],drawChannel);
+  const b1=document.getElementById("ch-m1"),b2=document.getElementById("ch-m2");
+  const set=m=>{chMode=m;b1.setAttribute("aria-pressed",m===1);b2.setAttribute("aria-pressed",m===2);drawChannel()};
+  b1.onclick=()=>set(1);b2.onclick=()=>set(2);
+});
+</script>
+</body>
+</html>

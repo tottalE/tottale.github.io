@@ -28,5 +28,6 @@
     ("Literatures", ""),
     ("Projects", "Things I built"),
     ("Courses", "Courses I've taken at HAW."),
+    ("Lab notes", "Interactive notes for my HAW labs"),
   ),
 )
