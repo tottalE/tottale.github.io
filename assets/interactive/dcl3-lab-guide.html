@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DCL-3 Lab Guide widgets</title>
+<style>
+/* Layout: one column. Each script part = wiring picture + short task rows. Each task = one line + a small "you should see" sketch */
+:root{
+  --bg:#F3F5F8;--surface:#FFFFFF;--fg:#17202B;--muted:#556071;--line:#DADFE6;--line-strong:#B6BEC9;
+  --accent:#1D6CD6;--accent-soft:#E5EDF9;--accent-fg:#1A4C93;--done:#0D8768;--warn:#B5761C;--warn-soft:#FBF1E1;--bad:#C2362A;--setc:#D0302F;--whr:#5B6168;
+  --hot:#D0522A;--dec:#4D8A16;--det:#C2367A;--carrier:#8790A0;
+  --s-mod:#6656CF;--s-car:#7B8494;--s-rf:#1D6CD6;--s-dem:#0797B4;--s-dis:#8A5A2B;--s-int:#D0522A;--s-sh:#B5761C;--s-dec:#4D8A16;--s-det:#C2367A;--s-clk:#334155;
+  --font-body:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif;
+  --font-mono:Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1217;--surface:#151B23;--fg:#E4E9F0;--muted:#99A4B4;--line:#262E39;--line-strong:#3B4553;
+  --accent:#5EA5FF;--accent-soft:#1B2A41;--accent-fg:#A1C7FF;--done:#3DC8A1;--warn:#E2AB4C;--warn-soft:#2A2113;--bad:#FF7C6B;--setc:#FF6B6B;--whr:#8B919A;
+  --hot:#FF7C52;--dec:#8CCB4E;--det:#F27AB4;--carrier:#808A9A;
+  --s-mod:#A195FF;--s-car:#8F99AA;--s-rf:#5EA5FF;--s-dem:#45D2EE;--s-dis:#C9935E;--s-int:#FF7C52;--s-sh:#E2AB4C;--s-dec:#8CCB4E;--s-det:#F27AB4;--s-clk:#CBD5E1;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1217;--surface:#151B23;--fg:#E4E9F0;--muted:#99A4B4;--line:#262E39;--line-strong:#3B4553;
+  --accent:#5EA5FF;--accent-soft:#1B2A41;--accent-fg:#A1C7FF;--done:#3DC8A1;--warn:#E2AB4C;--warn-soft:#2A2113;--bad:#FF7C6B;--setc:#FF6B6B;--whr:#8B919A;
+  --hot:#FF7C52;--dec:#8CCB4E;--det:#F27AB4;--carrier:#808A9A;
+  --s-mod:#A195FF;--s-car:#8F99AA;--s-rf:#5EA5FF;--s-dem:#45D2EE;--s-dis:#C9935E;--s-int:#FF7C52;--s-sh:#E2AB4C;--s-dec:#8CCB4E;--s-det:#F27AB4;--s-clk:#CBD5E1;color-scheme:dark}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55}
+.wrap{max-width:880px;margin:0 auto;padding-block:36px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+p{margin:0;max-width:68ch}
+a{color:var(--accent)}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,5vw,38px);font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:.3em 0 .35em}
+h2{font-size:22px;font-weight:600;line-height:1.25;margin:0;text-wrap:balance}
+.lead{color:var(--muted)}
+.progress{display:flex;align-items:center;gap:12px;margin-top:16px;font-size:14px;flex-wrap:wrap}
+.bar{flex:1;min-width:160px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--done);transition:width .25s}
+.btn{font:inherit;font-size:14px;background:var(--surface);color:var(--fg);border:1px solid var(--line-strong);border-radius:8px;padding:5px 12px;cursor:pointer}
+.btn:hover{border-color:var(--fg)}
+.tgl{display:block;margin:20px 0 8px;color:var(--muted)}
+.tgl-ar{display:inline-block;transition:transform .15s}
+.tgl[aria-expanded="true"] .tgl-ar{transform:rotate(90deg)}
+.btn:focus-visible,input:focus-visible,a:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+nav.toc a{font-size:13px;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 11px;background:var(--surface)}
+nav.toc a b{font-family:var(--font-mono);font-weight:500;color:var(--accent);margin-right:6px}
+nav.toc a:hover{border-color:var(--line-strong)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:13px;color:var(--muted);align-items:center}
+section.part{margin-top:44px;padding-top:22px;border-top:2px solid var(--fg);display:grid;gap:12px}
+.part-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.part-no{font-family:var(--font-mono);font-size:13px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+.part-ref{font-size:13px;color:var(--muted);flex-basis:100%}
+.pic{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.pic svg{display:block;width:100%;min-width:560px;height:auto}
+.pic text,.thumb text{font-family:var(--font-body)}
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.spec{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}
+.spec .k{font-size:12px;color:var(--muted)}
+.spec .v{font-size:15px;font-weight:500}
+.careful{font-size:14px;background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:8px 12px;color:var(--fg)}
+.careful b{color:var(--warn)}
+.tasks{display:grid;gap:6px}
+.task{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px 10px;align-items:start;scroll-margin-top:16px}
+.task.is-done{border-color:var(--done);opacity:.75}
+.task input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--done);cursor:pointer}
+.t-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.t-line label{cursor:pointer;font-weight:500}
+.num{font-family:var(--font-mono);color:var(--accent);margin-right:8px;font-weight:500}
+.task.is-done .num{color:var(--done)}
+.chip{font-size:12px;font-weight:500;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.chip.scope{background:var(--accent-soft);color:var(--accent-fg)}
+.chip.spec{background:var(--accent-soft);color:var(--accent-fg)}
+.chip.val{background:var(--warn-soft);color:var(--warn)}
+.chip.rep{background:var(--line);color:var(--fg)}
+.chip.lec{background:transparent;color:var(--s-mod);border:1px solid var(--s-mod)}
+.sub-h{font-size:15px;font-weight:600;margin:8px 0 0}
+.panel-legend{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}
+.panel-legend b{font-family:var(--font-mono);font-weight:500;color:var(--fg)}
+.setnote{font-size:14px;color:var(--fg);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.setnote .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.lg-h{margin:10px 0 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.lg-h.set{color:var(--setc)}
+.part-chip{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 6px;border:1px solid var(--line-strong);border-radius:4px;color:var(--muted);white-space:nowrap;margin-left:2px}
+figure.photo{margin:0;display:grid;gap:8px}
+.ph-wrap{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
+.ph-wrap img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:50%;color:#fff;font:600 12px var(--font-mono);display:grid;place-items:center;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.45)}
+.ph-legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 16px;font-size:14px}
+.ph-legend li{display:flex;gap:8px;align-items:baseline;min-width:0}
+.pin-s{flex:none;width:20px;height:20px;border-radius:50%;color:#fff;font:600 11px var(--font-mono);display:inline-grid;place-items:center;transform:translateY(4px)}
+.ph-legend .set{color:var(--setc);font-weight:600}
+.ph-legend .det-t{color:var(--muted)}
+@media (max-width:520px){.pin{width:18px;height:18px;font-size:10px}}
+.t-more{grid-column:2;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.thumb{background:var(--bg);border:1px solid var(--line);border-radius:6px;flex:none}
+.thumb svg{display:block;width:200px;height:60px}
+.hint{font-size:14px;color:var(--muted);min-width:0;flex:1 1 220px}
+.hint a{white-space:nowrap}
+.howto{flex-basis:100%;background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.howto-t{font-weight:600;color:var(--accent-fg);font-size:13px}
+.howto ol{margin:4px 0;padding-left:20px;display:grid;gap:2px}
+code,.mono{font-family:var(--font-mono);font-size:13px}
+.sheet{display:grid;gap:12px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:14px;background:transparent;color:var(--fg);border:0;padding:5px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-fg);font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:14px}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.field{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.field input,.tbl input{font:inherit;font-family:var(--font-mono);font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;width:100%;min-width:0;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.example{font-size:13px;color:var(--warn);font-weight:500}
+.msg{font-size:14px;color:var(--muted)}
+.msg.bad{color:var(--bad)}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:540px;font-size:14px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;font-weight:600;color:var(--muted)}
+td.out{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+td.idx{color:var(--muted);font-family:var(--font-mono);width:28px}
+.del{font:inherit;background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
+.del:hover{color:var(--bad)}
+pre.code{margin:0;font-family:var(--font-mono);font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.small{font-size:13px;color:var(--muted)}
+.tgrp{margin:14px 0 2px;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.tgrp:first-child{margin-top:4px}
+.pbox{border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:10px 14px;margin:10px 0;font-size:14px}
+.pbox b.h{display:block;margin-bottom:4px}
+.pbox ol{margin:0;padding-left:20px}
+.pbox li{margin:2px 0}
+
+/* ===== JinjuWiki widgets (2026-12-01): wiki look, one widget per ?part= ===== */
+:root{--bg:#fff;--surface:#fff;--fg:#1f2328;--muted:#5b6168;--line:#dde1e5;--line-strong:#c8ccd1;--accent:#0645ad;--accent-soft:#f8f9fa}
+body{margin:0;background:transparent;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:none;padding:0 2px 8px}
+.widget{margin:0 0 32px}
+.part .widget{display:none}.part .widget.on{display:block;margin:0}
+.embed,.embed body{overflow:hidden}
+.btn,.seg{border-radius:2px;border:1px solid #c8ccd1;background:#f8f9fa;font-size:13.5px;box-shadow:none}
+.btn:hover{background:#fff;border-color:#c8ccd1}
+.seg button[aria-pressed="true"]{background:#eaecf0;color:var(--fg);font-weight:600;box-shadow:none}
+.pic,.photo .ph-wrap,.sheet,.refs input,.sheet td input{border-radius:2px}
+.pic{border:1px solid var(--line);background:#fff;padding:8px}
+/* wiring = black and white */
+.wire{--accent:#1f2328;--accent-soft:#fff}
+.sheet{border:0;padding:0;background:transparent}
+pre.code{background:#f6f8fa;border:1px solid #eceef1;border-radius:3px;font-size:13px}
+</style>
+<script>
+(function(){var q=new URLSearchParams(location.search).get("part");if(q){document.documentElement.classList.add("part");addEventListener("DOMContentLoaded",function(){q.split(",").forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add("on")})})}})();
+if(window.self!==window.top){
+  document.documentElement.classList.add("embed");
+  addEventListener("DOMContentLoaded",function(){
+    var send=function(){parent.postMessage({wikiFrameHeight:Math.ceil(document.body.getBoundingClientRect().height)+4},"*")};
+    send(); addEventListener("load",send);
+    try{new ResizeObserver(send).observe(document.body)}catch(e){}
+  });
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<div class="widget" id="wire-p1"><div class="pic wire" data-d="p1"></div></div>
+<div class="widget" id="wire-p2"><div class="pic wire" data-d="p2"></div></div>
+<div class="widget" id="wire-p3"><div class="pic wire" data-d="p3"></div></div>
+<div class="widget" id="wire-p4"><div class="pic wire" data-d="p4"></div></div>
+<div class="widget" id="wire-p5"><div class="pic wire" data-d="p5"></div></div>
+<div class="widget" id="photo-bench" data-ph="bench"></div>
+<div class="widget" id="photo-png" data-ph="png"></div>
+<div class="widget" id="photo-scopegen" data-ph="scopegen"></div>
+<div class="widget" id="photo-board" data-ph="board"></div>
+<div class="widget" id="sheet">
+  <div class="sheet">
+    <div class="row"><span class="small">Noise set in</span>
+      <div class="seg" id="modeSeg"><button type="button" data-v="v" aria-pressed="true">V<sub>RMS</sub></button><button type="button" data-v="db" aria-pressed="false">dBr</button></div>
+      <button class="btn" id="loadEx" type="button">Load example</button><button class="btn" id="clearSheet" type="button">Clear sheet</button>
+    </div>
+    <p class="example" id="exNote" hidden>Example values. Press "Clear sheet" for your own.</p>
+    <div class="refs">
+      <label class="field" for="refEs"><span>U<sub>ES</sub>, no noise (5.5)</span><input id="refEs" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" for="refE25"><span>U<sub>E</sub> at BER ≈ 0.25 (5.7)</span><input id="refE25" inputmode="decimal" autocomplete="off"></label>
+      <label class="field" for="refN25"><span id="refN25Lbl">U<sub>NG</sub> at BER ≈ 0.25 (5.7)</span><input id="refN25" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <p class="msg" id="refMsg"></p>
+    <div class="tbl"><table>
+      <thead><tr><th>#</th><th id="colNoise">U<sub>NG</sub> (V)</th><th>U<sub>E</sub> (V)</th><th>BER</th><th>SNR (dB)</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <div class="row"><button class="btn" id="addRow" type="button">Add row</button></div>
+    <div class="pic"><svg id="berPlot" viewBox="0 0 680 310" role="img" aria-label="Measured BER against SNR with the ideal BPSK curve"></svg></div>
+    <div class="row"><span class="small">Matlab arrays (appendix B)</span><button class="btn" id="copyM" type="button">Copy</button><span class="small" id="copyMsg"></span></div>
+    <pre class="code" id="matlab"></pre>
+  </div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const VN='https://claude.ai/artifact/AUwqSVZk3FXeDLj1iGRvaq';
+const esc=s=>s.replace(/&(?!amp;|lt;|gt;)/g,'&amp;');
+
+/* ---------- wiring pictures ---------- */
+const T=(x,y,t,a,st)=>`<text x="${x}" y="${y}" text-anchor="${a||'start'}" style="font-size:12px;fill:var(--muted);${st||''}">${t}</text>`;
+const BX=(x,y,w,h,t,sub,hl)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" style="fill:${hl?'var(--accent-soft)':'var(--bg)'};stroke:var(--line-strong);stroke-width:1.2"/>`+T(x+10,y+19,t,'start','font-size:13px;font-weight:600;fill:var(--fg)')+(sub?T(x+10,y+35,sub):'');
+const WR=(pts,col)=>`<polyline points="${pts}" style="fill:none;stroke:${col||'var(--fg)'};stroke-width:1.8;stroke-linejoin:round"/>`;
+const PT=(x,y,lbl,side,col)=>`<circle cx="${x}" cy="${y}" r="4.5" style="fill:var(--surface);stroke:${col||'var(--fg)'};stroke-width:1.8"/>`+(lbl?T(side==='l'?x+9:x-9,y+4,lbl,side==='l'?'start':'end','font-family:var(--font-mono);fill:var(--fg)'):'');
+const ND=(x,y)=>`<circle cx="${x}" cy="${y}" r="3" style="fill:var(--fg)"/>`;
+const KNOB=(cx,cy,lbl)=>`<circle cx="${cx}" cy="${cy}" r="16" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.6"/><line x1="${cx}" y1="${cy}" x2="${cx+9}" y2="${cy-11}" style="stroke:var(--fg);stroke-width:2;stroke-linecap:round"/>`+T(cx,cy+32,lbl,'middle','fill:var(--fg)');
+const svgWrap=(h,inner,lbl)=>`<svg viewBox="0 0 680 ${h}" role="img" aria-label="${lbl}">${inner}</svg>`;
+const DIAG={
+  p1:()=>svgWrap(190,
+    BX(20,20,170,150,'PNG','random bits')+T(30,140,'period 2⁸−1 → scope')+T(30,156,'period 2¹⁶−1 → spectrum')+
+    BX(470,10,190,108,'Oscilloscope','')+BX(470,130,190,50,'Spectrum analyzer','')+
+    PT(190,50,'Takt (clock)','r')+PT(190,72,'Sync','r')+PT(190,94,'TTL out','r')+
+    PT(470,50,'Ch 2 · clock','l')+PT(470,72,'Ext. trigger (back)','l')+PT(470,94,'Ch 1 · bits','l')+PT(470,162,'Input','l')+
+    WR('195,50 465,50')+WR('195,72 465,72')+WR('195,94 465,94')+ND(360,94)+WR('360,94 360,162 465,162'),'PNG connected to oscilloscope and spectrum analyzer'),
+  p2:()=>{const OP=(cx,cy,sym)=>`<circle cx="${cx}" cy="${cy}" r="14" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.6"/>`+T(cx,cy+6,sym,'middle','font-size:18px;fill:var(--fg)');
+   return svgWrap(200,
+    BX(20,57,150,50,'PNG','')+BX(20,146,150,44,'Function generator','sine 20 kHz, 0.3 Vpp')+
+    BX(250,22,240,168,'Lab board','',true)+
+    OP(320,82,'+')+T(320,58,'adder','middle')+OP(420,82,'×')+T(420,58,'multiplier','middle')+KNOB(320,124,'Mod_In_Offset')+
+    BX(540,22,130,76,'Oscilloscope','')+BX(540,110,130,60,'Analyzer','')+
+    PT(170,82,'','r')+PT(170,176,'','r')+PT(250,82,'','l')+T(258,72,'Mod_In','start','font-family:var(--font-mono);fill:var(--fg)')+PT(250,176,'','l')+T(258,170,'Carrier_In','start','font-family:var(--font-mono);fill:var(--fg)')+PT(490,82,'','r')+T(484,72,'RF_Out','end','font-family:var(--font-mono);fill:var(--fg)')+PT(540,60,'Ch 1','l')+PT(540,82,'','l')+T(549,86,'Ch 2','start','font-family:var(--font-mono);fill:var(--fg)')+PT(540,150,'Input','l')+
+    WR('175,82 245,82')+ND(210,82)+WR('210,82 210,10 520,10 520,60 535,60')+WR('305,82 306,82')+WR('320,108 320,96')+WR('334,82 406,82')+WR('175,176 245,176')+WR('255,176 420,176 420,96')+WR('434,82 485,82')+WR('495,82 535,82')+ND(512,82)+WR('512,82 512,150 535,150'),'Modulator wiring: PNG to Mod_In, adder with Mod_In_Offset, multiplier with carrier, RF_Out to scope and analyzer');},
+  p3:()=>{const MO='font-family:var(--font-mono);fill:var(--fg)',G='var(--muted)',GW=pts=>`<polyline points="${pts}" style="fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4;stroke-linejoin:round"/>`;return svgWrap(275,
+    BX(20,14,160,64,'Channel unit Σ','amplify · add noise')+BX(20,118,160,62,'Function generator','same 20 kHz carrier')+
+    `<rect x="20" y="196" width="160" height="40" rx="8" style="fill:var(--bg);stroke:var(--muted);stroke-width:1.2;stroke-dasharray:5 4"/>`+T(30,221,'PNG','start','font-size:13px;font-weight:600;fill:var(--muted)')+
+    BX(240,20,240,226,'Lab board','',true)+
+    BX(550,20,120,86,'Oscilloscope','')+T(560,72,'Mod_In · RF_Out')+T(560,88,'Demod_OUT')+BX(550,124,120,50,'Analyzer','')+
+    PT(180,34,'','r')+T(170,38,'in','end')+PT(180,64,'','r')+T(170,68,'out','end')+PT(180,149,'','r')+PT(180,216,'','r',G)+
+    PT(240,64,'','l')+T(249,58,'Aux (= RF_In)','start',MO)+PT(240,149,'','l')+T(249,143,'Carrier-Demod_IN','start',MO)+
+    PT(240,198,'','l',G)+T(249,202,'Carrier-Mod_IN','start','font-family:var(--font-mono);fill:var(--muted)')+PT(240,228,'','l',G)+T(249,232,'Mod_IN','start','font-family:var(--font-mono);fill:var(--muted)')+
+    PT(480,44,'','r')+T(474,38,'RF_OUT','end',MO)+PT(480,120,'','r')+T(474,114,'Demod_OUT','end',MO)+PT(550,98,'','l')+PT(550,150,'','l')+
+    GW('185,216 200,216 200,228 235,228')+ND(212,149)+GW('212,149 212,198 235,198')+
+    WR('485,44 505,44 505,6 200,6 200,34 185,34','var(--accent)')+WR('185,64 235,64','var(--accent)')+
+    WR('185,149 235,149')+WR('485,120 525,120')+ND(525,120)+WR('525,120 525,98 545,98')+WR('525,120 525,150 545,150')+
+    `<line x1="300" y1="262" x2="330" y2="262" style="stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4"/>`+T(338,266,'from Part 2: keep it plugged in','start','fill:var(--muted)'),'Demodulator wiring: the modulator wiring from Part 2 stays (PNG to Mod_IN, function generator to Carrier-Mod_IN); new: RF_OUT through the channel unit to Aux, function generator also to Carrier-Demod_IN');},
+  p4:()=>svgWrap(175,
+    BX(20,18,400,140,'Lab board','demodulator: turn these knobs',true)+KNOB(90,88,'Sampling-Point')+KNOB(215,88,'Decision-Level')+
+    `<rect x="290" y="62" width="110" height="52" rx="6" style="fill:var(--surface);stroke:var(--line-strong);stroke-dasharray:4 3"/>`+T(345,84,'carrier amplitude','middle','fill:var(--fg)')+T(345,100,'(function gen.)','middle')+
+    BX(520,18,150,140,'Oscilloscope','')+
+    [['Int_Out',48],['Int_S&amp;H_Out',72],['Dec_Level',96],['Mod_In',120],['Det_Out',144]].map(([n,y])=>PT(420,y,'','r')+T(436,y-5,n,'start','font-family:var(--font-mono);font-size:11px;fill:var(--fg)')+WR(`425,${y} 515,${y}`)+PT(520,y,'','l')).join(''),'Matched filter and threshold: knobs and probes'),
+  p5:()=>{const MO='font-family:var(--font-mono);fill:var(--fg)';return svgWrap(218,
+    BX(20,14,140,52,'Noise generator','V_RMS, low-pass')+BX(20,140,140,52,'PNG','clock 4 kHz')+
+    BX(200,14,120,96,'Channel unit Σ','')+
+    BX(370,14,160,190,'Lab board','',true)+
+    BX(570,14,100,96,'BERM','')+BX(570,130,100,60,'RMS meter','')+
+    PT(160,40,'','r')+PT(200,50,'','l')+T(209,54,'noise')+PT(200,84,'','l')+T(209,88,'RF')+T(190,102,'from RF_OUT','end')+
+    PT(320,62,'','r')+PT(370,62,'','l')+T(379,56,'Aux','start',MO)+
+    PT(160,166,'','r')+PT(370,166,'','l')+T(379,160,'Clock_IN','start',MO)+
+    PT(530,62,'','r')+T(524,56,'Mod_IN','end',MO)+PT(530,92,'','r')+T(524,86,'Det_OUT','end',MO)+PT(530,184,'','r')+T(524,178,'Int-S&amp;H_OUT','end',MO)+
+    PT(570,62,'A','l')+PT(570,92,'B','l')+PT(570,170,'','l')+
+    WR('165,40 180,40 180,50 195,50')+WR('172,84 195,84','var(--accent)')+WR('325,62 365,62','var(--accent)')+WR('165,166 365,166')+ND(260,166)+WR('260,166 260,205')+T(268,212,'BNC T → BERM clock')+
+    WR('535,62 565,62')+WR('535,92 565,92')+WR('535,184 552,184 552,170 565,170'),'BER wiring: noise and RF through the channel unit to Aux, clock with a T to the board and the BERM');},
+  bench:()=>{const B=(x,y,w,h,t,s,hl,dash)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" style="fill:${hl?'var(--accent-soft)':'var(--bg)'};stroke:var(--line-strong);stroke-width:1.2${dash?';stroke-dasharray:4 3':''}"/>`+T(x+10,y+18,t,'start','font-size:13px;font-weight:600;fill:var(--fg)')+T(x+10,y+33,s);
+   return svgWrap(330,
+    T(20,14,'TOP SHELF','start','letter-spacing:.08em;font-size:11px')+
+    B(20,22,190,40,'Noise generator','adds noise · Part 5')+B(20,66,190,40,'RMS voltmeter','effective voltage · Part 5')+B(20,110,190,40,'Function generator','20 kHz carrier')+
+    B(225,22,215,128,'Oscilloscope','signals in time')+B(455,22,205,128,'Spectrum analyzer','signals in frequency')+
+    `<line x1="10" y1="162" x2="670" y2="162" style="stroke:var(--fg);stroke-width:3"/>`+
+    T(20,184,'DESK','start','letter-spacing:.08em;font-size:11px')+
+    B(20,192,160,44,'Bit generator','fixed bit pattern',false,true)+
+    B(200,192,190,40,'Channel unit Σ','amplify · add noise')+B(200,236,190,40,'PNG (randomizer)','random bits · clock')+B(200,280,190,40,'Low-pass filter','8 kHz · extra')+
+    B(410,192,250,128,'Digitale AM board','modulator + demodulator',true),'Where each instrument stands on the bench');},
+  pngPanel:()=>{const G='font-size:12px;font-weight:600;fill:var(--setc)',H='font-size:11px;letter-spacing:.05em;fill:var(--fg);font-weight:600';
+   const BNC=(x,y)=>`<circle cx="${x}" cy="${y}" r="10" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.6"/><circle cx="${x}" cy="${y}" r="3.5" style="fill:var(--fg)"/>`;
+   const SW=(x,y)=>`<rect x="${x-6}" y="${y-15}" width="12" height="30" rx="4" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.4"/><circle cx="${x}" cy="${y-6}" r="3" style="fill:var(--fg)"/>`;
+   let s=`<rect x="10" y="10" width="660" height="204" rx="8" style="fill:var(--bg);stroke:var(--line-strong);stroke-width:1.2"/>`+T(656,32,'PSEUDO-ZUFALLS-GENERATOR · PNG 02','end','font-size:11px;letter-spacing:.06em');
+   s+=T(110,40,'FREQUENZ (clock)','middle',H)+`<circle cx="110" cy="72" r="20" style="fill:var(--fg)"/><line x1="110" y1="72" x2="122" y2="88" style="stroke:var(--surface);stroke-width:2.4"/>`+T(110,114,'set 4 kHz','middle',G);
+   s+=T(85,140,'TAKT (clock)','middle',H)+BNC(60,162)+BNC(110,162)+T(85,192,'→ scope Ch 2','middle',G)+T(85,207,'+ BERM clock','middle',G);
+   s+=T(240,140,'PERIODE','middle',H)+SW(240,162)+T(254,154,'2⁸−1','start')+T(254,176,'2¹⁶−1','start')+T(240,192,'up: scope','middle',G)+T(240,207,'down: spectrum, BER','middle',G);
+   s+=T(360,140,'RUN / HOLD','middle',H)+SW(360,162)+T(360,192,'RUN','middle',G);
+   s+=T(530,108,'AUSGANG (outputs)','middle',H)+T(460,140,'Sync','middle',H)+BNC(460,162)+T(460,192,'→ scope','middle',G)+T(460,207,'Ext. trigger','middle',G);
+   s+=T(560,140,'TTL','middle',H)+BNC(560,162)+T(560,192,'→ Mod_IN','middle',G)+T(560,207,'+ scope Ch 1','middle',G);
+   s+=T(640,140,'50 Ω','middle',H)+BNC(640,162);
+   return svgWrap(224,s,'PNG front panel with the settings to use');},
+  fgen:()=>{const M='font-family:var(--font-mono);font-size:13px;fill:var(--fg)',G='font-family:var(--font-mono);font-size:13px;font-weight:600;fill:var(--setc)';
+   let s=`<rect x="10" y="10" width="660" height="150" rx="8" style="fill:var(--bg);stroke:var(--line-strong);stroke-width:1.2"/>`+T(24,30,'Function generator (Agilent 33500B)','start','font-size:13px;font-weight:600;fill:var(--fg)');
+   s+=`<rect x="24" y="40" width="330" height="108" rx="4" style="fill:var(--surface);stroke:var(--line-strong)"/>`+T(36,60,'Sine · Output ON · 50 Ω','start',M);
+   [['Frequency','20.000 kHz'],['Amplitude','300.0 mVpp'],['Offset','0.000 V'],['Phase','0.00°']].forEach(([k,v],i)=>{s+=T(36,84+i*18,k,'start',M)+T(136,84+i*18,v,'start',G);});
+   let p='';for(let i=0;i<=80;i++){const x=258+i,y=104-26*Math.sin(2*Math.PI*i/80);p+=(i?'L':'M')+x+' '+y.toFixed(1)+' ';}
+   s+=`<path d="${p}" style="fill:none;stroke:var(--s-car);stroke-width:2"/>`;
+   s+=T(378,70,'Output → Carrier-Mod_IN (Part 2)','start','font-size:13px;fill:var(--fg)')+T(378,94,'and → Carrier-Demod_IN (Part 3)','start','font-size:13px;fill:var(--fg)')+T(378,122,'same carrier for both = coherent');
+   return svgWrap(170,s,'Function generator settings for the carrier');},
+  board:()=>{const SC=k=>k?`var(--s-${k})`:'var(--line-strong)';
+   const C=(x,y,k,lbl,lx,ly,a)=>`<circle cx="${x}" cy="${y}" r="8" style="fill:var(--surface);stroke:${SC(k)};stroke-width:2.6"/><circle cx="${x}" cy="${y}" r="2.5" style="fill:${SC(k)}"/>`+T(lx,ly,lbl,a||'middle','font-family:var(--font-mono);font-size:11px;font-weight:500;fill:'+(k?SC(k):'var(--muted)'));
+   const W2=(pts,k)=>`<polyline points="${pts}" style="fill:none;stroke:${k?SC(k):'var(--line-strong)'};stroke-width:${k?2:1.4};stroke-linejoin:round"/>`;
+   const RB=(x,y)=>`<rect x="${x}" y="${y-5}" width="22" height="10" style="fill:var(--surface);stroke:var(--line-strong)"/>`;
+   const CIR=(cx,cy,sym)=>`<circle cx="${cx}" cy="${cy}" r="13" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.4"/>`+T(cx,cy+5,sym,'middle','font-size:15px;fill:var(--fg)');
+   const TRI=(x,y)=>`<path d="M${x} ${y-18}L${x} ${y+18}L${x+38} ${y}Z" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.3"/>`;
+   const BOXT=(x,y,w,h,t)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" style="fill:var(--surface);stroke:var(--fg);stroke-width:1.2"/>`+T(x+w/2,y+h/2+4,t,'middle','font-size:11px;fill:var(--fg)');
+   const KB=(cx,cy,lbl)=>`<circle cx="${cx}" cy="${cy}" r="13" style="fill:var(--fg)"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-10}" style="stroke:var(--surface);stroke-width:2"/>`+T(cx,cy+27,lbl,'middle','font-size:11px;fill:var(--fg)');
+   let s=`<rect x="8" y="8" width="664" height="424" rx="8" style="fill:var(--bg);stroke:var(--line-strong);stroke-width:1.2"/>`+T(610,424,'Digitale AM','middle','font-size:13px;font-weight:600;fill:var(--fg)');
+   s+=BOXT(60,70,50,44,'BP filter')+C(85,45,null,'BP_IN',85,28)+W2('85,53 85,70')+C(30,92,null,'BP_OUT',30,122)+W2('38,92 60,92');
+   s+=C(250,50,'dem','Demod_OUT',250,30)+C(320,50,null,'Int',320,30)+C(400,50,'int','Int_OUT',400,30)+C(515,50,'sh','Int-S&amp;H_OUT',515,30)+C(615,50,'det','Det_OUT',615,30);
+   s+=W2('48,165 110,165 110,187','rf')+C(40,165,'rf','Aux = RF_In',54,160,'start');
+   s+=W2('48,240 110,240 110,213','car')+C(40,240,'car','Carrier-Demod_IN',28,265,'start');
+   s+=CIR(110,200,'×')+W2('123,200 140,200')+RB(140,200)+W2('162,200 190,200')+TRI(190,200)+W2('215,248 215,207')+KB(215,262,'Offset-Komp.');
+   s+=W2('228,200 270,200','dem')+W2('250,200 250,58','dem')+`<circle cx="250" cy="200" r="3" style="fill:var(--s-dem)"/>`;
+   s+=RB(270,200)+W2('292,200 325,200')+W2('305,200 305,150 334,150')+`<line x1="334" y1="141" x2="334" y2="159" style="stroke:var(--fg);stroke-width:1.6"/><line x1="340" y1="141" x2="340" y2="159" style="stroke:var(--fg);stroke-width:1.6"/>`+W2('340,150 380,150 380,200')+T(350,142,'C','start','font-size:11px;fill:var(--muted)');
+   s+=W2('305,150 305,118 328,118')+W2('328,118 350,107')+W2('352,118 380,118 380,150')+TRI(325,200);
+   s+=W2('363,200 420,200','int')+W2('400,200 400,58','int')+`<circle cx="400" cy="200" r="3" style="fill:var(--s-int)"/>`;
+   s+=BOXT(420,186,44,28,'S&amp;H')+W2('464,200 545,200','sh')+W2('515,200 515,58','sh')+`<circle cx="515" cy="200" r="3" style="fill:var(--s-sh)"/>`;
+   s+=BOXT(545,186,44,28,'DEC')+W2('589,200 615,200 615,58','det');
+   s+=W2('567,214 567,247','dec')+C(567,255,'dec','Decision-Level',555,259,'end')+W2('567,263 567,307','dec')+KB(567,320,'Decision-Level knob');
+   s+=BOXT(400,290,100,40,'clock generation')+W2('358,310 400,310','clk')+C(350,310,'clk','Clock_IN',350,336);
+   s+=W2('420,290 420,263','dis')+C(420,255,'dis','Discharge',408,259,'end')+W2('472,290 472,214')+T(478,276,'S&amp;H clk','start','font-size:11px;fill:var(--muted)');
+   s+=W2('450,330 450,359')+KB(450,372,'Sampling-Point');
+   s+=W2('48,320 97,320','mod')+C(40,320,'mod','Mod_IN',40,302)+CIR(110,320,'+')+W2('167,320 123,320')+KB(180,320,'Mod-In-Offset');
+   s+=W2('110,333 110,359','mod')+CIR(110,372,'×')+W2('123,372 162,372','rf')+C(170,372,'rf','RF_OUT',183,376,'start');
+   s+=W2('48,405 110,405 110,385','car')+C(40,405,'car','Carrier-Mod_IN',28,428,'start');
+   return svgWrap(440,s,'Front panel of the Digitale AM board with colored connectors');}
+};
+
+/* ---------- small "you should see" sketches ---------- */
+const B8=[1,0,1,1,0,0,1,0],bit=x=>B8[Math.min(7,Math.floor(x*8))];
+const sinc2=x=>Math.abs(x)<1e-9?1:Math.pow(Math.sin(Math.PI*x)/(Math.PI*x),2);
+const rnd=f=>{const v=Math.sin(f*12345.678)*43758.5453;return v-Math.floor(v);};
+function thumb(kind){
+  const W=200,H=60,m=5,cx=x=>(m+x*(W-2*m)).toFixed(1),cy=y=>(H/2-y*(H/2-m)).toFixed(1),by=y=>(H-m-y*(H-2*m)).toFixed(1);
+  const P=(fn,col,wd,dash,N=400)=>{let p='',pen=false;for(let i=0;i<=N;i++){const x=i/N,y=fn(x);if(y===null){pen=false;continue;}p+=(pen?'L':'M')+cx(x)+' '+cy(y)+' ';pen=true;}return `<path d="${p}" style="fill:none;stroke:${col};stroke-width:${wd||1.5}${dash?';stroke-dasharray:'+dash:''}"/>`;};
+  const Sp=(fn,col)=>{let p='';for(let i=0;i<=300;i++){const f=i/300;p+=(i?'L':'M')+cx(f)+' '+by(fn(f))+' ';}return `<path d="${p}" style="fill:none;stroke:${col||'var(--accent)'};stroke-width:1.6"/>`;};
+  const Ln=(f,a,col)=>`<line x1="${cx(f)}" y1="${by(0)}" x2="${cx(f)}" y2="${by(a)}" style="stroke:${col||'var(--hot)'};stroke-width:2.2"/><circle cx="${cx(f)}" cy="${by(a)}" r="2.6" style="fill:${col||'var(--hot)'}"/>`;
+  const base=`<line x1="${m}" y1="${by(0)}" x2="${W-m}" y2="${by(0)}" style="stroke:var(--line-strong)"/>`;
+  const mid=`<line x1="${m}" y1="${H/2}" x2="${W-m}" y2="${H/2}" style="stroke:var(--line)"/>`;
+  const hl=(y,col,dash)=>`<line x1="${m}" y1="${cy(y)}" x2="${W-m}" y2="${cy(y)}" style="stroke:${col};stroke-width:1.4;stroke-dasharray:${dash||'5 4'}"/>`;
+  const tx=(x,y,t,col)=>`<text x="${x}" y="${y}" style="font-size:10px;fill:${col||'var(--muted)'}">${t}</text>`;
+  const cyc=x=>Math.cos(2*Math.PI*32*x);
+  const log=(d,b)=>[(d+4)/18,Math.log10(b)];
+  const berY=b=>(m+(-Math.log10(b))/6*(H-2*m)).toFixed(1);
+  const Q=x=>0.5*erfc(x/Math.SQRT2);
+  let s='';
+  switch(kind){
+    case 'bits': s=mid+P(x=>bit(x)*1.5-0.75,'var(--accent)');break;
+    case 'ook': s=mid+P(x=>bit(x)*cyc(x)*0.85,'var(--accent)',1.2)+tx(W-30,12,'OOK');break;
+    case 'bpsk': s=mid+P(x=>(2*bit(x)-1)*cyc(x)*0.85,'var(--accent)',1.2)+tx(W-34,12,'BPSK');break;
+    case 'specRough': s=base+Sp(f=>Math.min(1,sinc2(f*5)*0.7*(0.45+1.1*rnd(f))))+Ln(0,0.95);break;
+    case 'specSmooth': s=base+Sp(f=>sinc2(f*5)*0.7)+Ln(0,0.95)+[1,2,3,4].map(k=>`<circle cx="${cx(k*0.2)}" cy="${by(0)}" r="2.4" style="fill:var(--warn)"/>`).join('')+tx(cx(0.2)-6,H-8+0,'4 kHz');break;
+    case 'dc': s=mid+P(x=>bit(x)*1.5-0.75,'var(--accent)')+hl(0.5*1.5-0.75+0.1,'var(--warn)')+tx(W-34,cy(0.25)-3,'mean','var(--warn)');break;
+    case 'specRF': s=base+Sp(f=>sinc2((f-0.5)*5)*0.6)+Ln(0.5,0.95)+tx(cx(0.5)+4,12,'20 kHz');break;
+    case 'demodT': s=mid+P(x=>-bit(x)*(0.5+0.5*Math.cos(2*Math.PI*64*x))*0.85,'#0797B4',1.2)+tx(W-70,12,'upside down');break;
+    case 'specDemod': s=base+Sp(f=>Math.min(1,sinc2(f*5)*0.6+0.5*sinc2((f-0.85)*5)*0.6))+Ln(0,0.95)+Ln(0.85,0.5)+tx(cx(0.85)-14,12,'40 kHz');break;
+    case 'rampTop': s=mid+P(x=>{const b=bit(x),fr=x*8-Math.floor(x*8);return b?-0.75+1.5*fr:-0.75;},'var(--hot)')+B8.map((b,k)=>b?`<circle cx="${cx((k+1)/8)}" cy="${cy(0.75)}" r="3" style="fill:var(--warn)"/>`:'').join('')+tx(m+2,12,'read at the top');break;
+    case 'levels': s=hl(0.6,'var(--line-strong)','3 3')+hl(-0.6,'var(--line-strong)','3 3')+hl(0,'var(--dec)')+[0.07,0.2,0.33,0.46,0.6,0.73,0.86].map((x,i)=>{const lv=[1,0,1,1,0,0,1][i]?0.6:-0.6,y=lv+(rnd(x)-0.5)*0.45;return `<circle cx="${cx(x)}" cy="${cy(y)}" r="3" style="fill:var(--accent)"/>`;}).join('')+tx(W-50,cy(0)-4,'middle','var(--dec)');break;
+    case 'shDec': s=hl(0,'var(--dec)')+P(x=>x<1/8?null:(B8[Math.floor(x*8)-1]?0.6:-0.6),'var(--warn)');break;
+    case 'four':{const half=(fn,y0)=>{let p='',pen=false;for(let i=0;i<=400;i++){const x=i/400,v=fn(x);if(v===null){pen=false;continue;}p+=(pen?'L':'M')+cx(x)+' '+(y0-v*11).toFixed(1)+' ';pen=true;}return p;};
+      s=`<path d="${half(x=>{const b=bit(x),fr=x*8-Math.floor(x*8);return b?-1+2*fr:-1;},18)}" style="fill:none;stroke:var(--hot);stroke-width:1.4"/><path d="${half(x=>x<1/8?null:(B8[Math.floor(x*8)-1]?1:-1),46)}" style="fill:none;stroke:var(--det);stroke-width:1.4"/>`+tx(W-48,32,'1 bit late','var(--det)');break;}
+    case 'noisy': s=mid+P(x=>{const b=bit(x),fr=x*8-Math.floor(x*8);return (b?-0.7+1.4*fr:-0.7)+0.16*(rnd(x)-0.5)*2;},'var(--hot)',1.2);break;
+    case 'lpf':{let a='',b='',v=0;for(let i=0;i<=400;i++){const x=i/400,t=bit(x);v+=(t-v)*0.035;a+=(i?'L':'M')+cx(x)+' '+(24-t*16).toFixed(1)+' ';b+=(i?'L':'M')+cx(x)+' '+(56-v*20).toFixed(1)+' ';}
+      s=`<path d="${a}" style="fill:none;stroke:var(--accent);stroke-width:1.4"/><path d="${b}" style="fill:none;stroke:var(--s-mod);stroke-width:1.6"/>`+tx(W-58,46,'delayed','var(--s-mod)');break;}
+    case 'berPts': case 'berStart': case 'berStop':{let p='';for(let i=0;i<=200;i++){const d=-4+i/200*17,b=Q(Math.sqrt(Math.pow(10,d/10)));if(b<1e-6)break;p+=(i?'L':'M')+cx((d+4)/18)+' '+berY(b)+' ';}
+      s=`<path d="${p}" style="fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:4 3"/>`;
+      if(kind==='berStop')s=`<rect x="${m}" y="${berY(1e-4)}" width="${W-2*m}" height="${(berY(1e-5)-berY(1e-4)).toFixed(1)}" style="fill:var(--done);opacity:.18"/>`+s+tx(m+4,+berY(1e-4)+12,'stop here','var(--done)');
+      const pts=[-3.5,-1.7,0.2,2,3.8,5.6,7.5,9.3,11.1,12.1].map(d=>[d,Q(Math.sqrt(Math.pow(10,d/10)))]);
+      const show=kind==='berStart'?pts.slice(0,1):pts;
+      s+=show.map(([d,b],i)=>`<circle cx="${cx((d+4)/18)}" cy="${berY(b)}" r="${kind==='berStart'?4:2.8}" style="fill:var(--accent)"/>`).join('');
+      if(kind==='berStart')s+=tx(cx(0.12),18,'BER ≈ 0.25','var(--accent)');
+      s+=tx(m+2,H-6,'SNR →')+tx(W-30,12,'BER');break;}
+  }
+  return `<div class="thumb"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg></div>`;
+}
+
+/* ---------- content: parts and tasks (script order) ---------- */
+const C={lec:['lec','From the lecture video'],scope:['scope','Scope picture'],scope2:['scope','2 scope pictures'],spec:['spec','Spectrum picture'],val:['val','Write a number'],trip:['val','Write U_E · noise · BER'],rep:['rep','For the report']};
+const L=(hash,label)=>` <a href="${VN}#${hash}" target="_blank" rel="noopener">${label} ↗</a>`;
+const PARTS=[
+ {id:'part0',no:'Part 0',title:'Before the lab: preparation tasks',ref:'Script page 7 · "Preparations for this lab"',tasks:[
+  {n:'0.1',t:'Prep task 1: sketch the signals in time',c:['rep'],th:['ook','bpsk'],h:'Mod_In, Carrier_In, RF_Out, Demod_Out, Int_Out, Int_S&H_Out.'+L('lab','Visual notes')},
+  {n:'0.2',t:'Prep task 2: sketch the spectra',c:['rep'],th:['specRF'],h:'Mod_In, Carrier_In, RF_Out, Demod_Out.'+L('lab','Visual notes')},
+  {n:'0.3',t:'Prep task 3: choose the decision threshold',c:['rep'],th:['levels'],h:'In the middle: 0.5 V (OOK), 0 V (BPSK).'+L('ber','Visual notes')},
+  {n:'0.4',t:'Get the Matlab script ready (appendix B)',h:'Or use the <a href="#sheet">data sheet</a> below.'}]},
+ {id:'setup',no:'Setup',title:'The bench and its settings',ref:'Script pages 3–8 · lecture video',setup:true},
+ {id:'part1',no:'Part 1',title:'Pseudo noise generator (PNG)',ref:'Script page 8 · "Pseudo noise generator (PNG)"',d:'p1',tasks:[
+  {g:'Time'},
+  {n:'1.1',t:'Show the PNG signal on the scope',c:['scope','lec'],th:['bits'],h:'Ch 1: bits (TTL out). Ch 2: PNG clock (Takt), to see each bit period. 1 bit = 250 µs.'},
+  {g:'Spectrum'},
+  {n:'1.2',t:'Spectrum 0–20 kHz, no averaging',c:['spec'],th:['specRough'],h:'Rough and jumpy. Averaging off (see 1.3).'},
+  {n:'1.3',t:'Spectrum 0–20 kHz, with averaging',c:['spec'],th:['specRough','specSmooth'],h:'Averaging = the analyzer measures many times and shows the mean. Jumpy → smooth, zeros at 4, 8, 12, 16 kHz.'+L('basics','Theory 1.2'),
+   how:['Load the setup <code>Spek20k.set</code> on the analyzer.','Open the analyzer function settings (FFT). Find <b>Avg Mode</b>.','For 1.2: Avg Mode = <b>Off</b>. For 1.3: Avg Mode = <b>Normal</b>, <b>Avg Count</b> = 32 or 64.','Start the measurement again. Wait until the curve stops changing, then save.'],
+   howNote:'Names as on the R&S UPV. Can\'t find them? Ask the staff.'},
+  {g:'DC part'},
+  {n:'1.4',t:'DC component, in time and in frequency',c:['val'],th:['dc','specSmooth'],h:'Mean voltage on the scope = line at 0 Hz.'}]},
+ {id:'part2',no:'Part 2',title:'Modulator',ref:'Script page 8 · "Modulator"',d:'p2',ph:['modpart'],tasks:[
+  {g:'Connect'},
+  {n:'2.1',t:'Connect PNG TTL out → Mod_IN',h:'Board on ±15 V.'},
+  {n:'2.2',t:'Connect function generator → Carrier-Mod_IN',h:'Sine · 20 kHz · 300 mVpp · offset 0 V (see <a href="#setup">Setup</a>).'},
+  {g:'Set'},
+  {n:'2.3',t:'Turn Mod_In_Offset (the adder on the board) for OOK or BPSK',th:['ook','bpsk'],h:'OOK: flat during 0 bits. BPSK: no 20 kHz line in the spectrum. Re-adjust after every setup change.'+L('basics','Theory 1.1')},
+  {g:'Measure'},
+  {n:'2.4',t:'Scope: Mod_In + RF_Out, about 2 and 20 symbols',c:['scope2'],h:'About 50 µs/div and 500 µs/div. Lecture example: bits 1 V/div, RF_OUT 100 mV/div, 100 µs/div, trigger Ext.'},
+  {n:'2.5',t:'Spectrum of RF_Out, 0–40 kHz',c:['spec'],th:['specRF'],h:'Use averaging (<a href="#t1-3">how: 1.3</a>). Hill at 20 kHz, zeros at 16 and 24 kHz.'+L('modem','Theory 2 ②')}]},
+ {id:'part3',no:'Part 3',title:'Demodulator: mixer',ref:'Script pages 8–9 · "Demodulator" → "Mixer"',d:'p3',pre:'RF_OUT → channel unit Σ → Aux (= RF_In). The same function generator also feeds Carrier-Demod_IN.<br><b>Why Σ?</b> Not needed yet (noise off = just a pass-through). It is wired now so you only turn the noise up in Part 5 (BER) without rewiring.',phEnd:['lpfbench','lpfscope'],phEndTitle:'3.6 in the lecture video: the low-pass filter',tasks:[
+  {g:'OOK'},
+  {n:'3.1',t:'Set OOK with Mod_In_Offset'},
+  {n:'3.2',t:'Spectrum of Demod_Out, 0–80 kHz',c:['spec','val'],th:['specDemod'],h:'Hill at 0 Hz + copy at 40 kHz. Write down zeros and lines.'+L('modem','Theory 2 ③')},
+  {n:'3.3',t:'Scope: Mod_In, RF_Out, Demod_Out, about 2 and 20 symbols',c:['scope2'],th:['demodT'],h:'The fast wiggle on top is the 40 kHz part. Picture moving? Change the carrier frequency a tiny bit.'},
+  {g:'BPSK'},
+  {n:'3.4',t:'Repeat 3.2 and 3.3 with BPSK',c:['spec','scope2'],h:'The script calls these "4.2 and 4.3".'},
+  {g:'Decide'},
+  {n:'3.5',t:'Choose ASK (OOK) or BPSK for the rest, not both (ask the staff)'},
+  {g:'Extra'},
+  {n:'3.6',t:'Extra: Demod_OUT → low-pass filter → scope',c:['lec','scope'],th:['lpf'],h:'Smoother bits, but delayed.'}]},
+ {id:'part4',no:'Part 4',title:'Matched filter and decision threshold',ref:'Script page 9 · "Matched Filter = Integrator", "Adjust the detection threshold at the detector"',d:'p4',tasks:[
+  {g:'Think'},
+  {n:'4.1',t:'Where is the best threshold? (answer in the report)',c:['rep'],th:['levels'],h:'In the middle.'},
+  {g:'Set'},
+  {n:'4.2',t:'Sampling-Point: start fully left, turn until the S&H reads the top',th:['rampTop'],h:'Too far right → no sampling.'+L('modem','Theory 2 ④⑤')},
+  {n:'4.3',t:'Carrier amplitude: levels 0 / 1 V (OOK) or ±0.5 V (BPSK)',th:['shDec']},
+  {n:'4.4',t:'Decision-Level: 0.5 V (OOK) or 0 V (BPSK)',th:['levels']},
+  {g:'Measure'},
+  {n:'4.5',t:'Scope: Int_S&H_Out + Dec_Level',c:['scope'],th:['shDec']},
+  {n:'4.6',t:'Scope: Int_Out, Int_S&H_Out, Mod_In, Det_Out',c:['scope'],th:['four'],h:'Det_Out = Mod_In, one bit late.'+L('lab','Visual notes')}]},
+ {id:'part5',no:'Part 5',title:'Bit error ratio (BER) measurement',ref:'Script pages 10–11 · "Measure the bit error ratio BER"',d:'p5',pre:'PNG period 2¹⁶−1 · Noise generator on V<sub>RMS</sub> · The script says Noise_In; on this panel the noise goes in through the channel unit Σ.',tasks:[
+  {g:'A. Look: two example noise levels'},
+  {n:'5.1',t:'Scope with noise: a) −40 dB, b) −30 dB',c:['scope2'],th:['noisy'],h:'Int_Out + Int_S&H_Out (same V/div), Mod_In, Det_Out.'},
+  {g:'B. Reference: no noise'},
+  {n:'5.2',t:'RMS voltmeter on Int_S&H_Out'},
+  {n:'5.3',t:'Choose the noise unit: V_RMS or dBr (keep it)'},
+  {n:'5.4',t:'Unplug the noise, then set Datenverschiebung on the BER meter until BER = 0',h:'Lines up sent and received bits (received bits come about 1 bit late). Set it once, then leave it.'},
+  {n:'5.5',t:'No noise: measure U_ES',c:['val'],h:'Noise still unplugged. Read the RMS voltmeter on Int-S&amp;H_OUT (from 5.2): that number is U_ES.'},
+  {g:'C. Sweep: the BER curve points'},
+  {n:'5.6',t:'Reconnect the noise generator'},
+  {n:'5.7',t:'Rule from here on: write 3 numbers per noise level',c:['trip'],h:'<b>U_E</b> = RMS voltmeter at Int-S&amp;H_OUT · <b>noise</b> = the setting on the noise generator · <b>BER</b> = BER meter. One row per noise level in the <a href="#sheet">BER data sheet</a> at the bottom of this page.'},
+  {n:'5.8',t:'Noise up until BER ≈ 0.25',c:['trip'],th:['berStart'],h:'BERM shows 2500 at the 10⁻⁴ setting.'},
+  {n:'5.9',t:'Noise down: −10 % (or −1 dB) per step',c:['trip'],th:['berPts']},
+  {n:'5.10',t:'Stop at BER 10⁻⁴ … 10⁻⁵',th:['berStop'],h:'Set the BERM “Fehlerrate” to the BER you expect. At least 20 errors each: 10⁻⁴ 1.2 s, 10⁻⁵ 12.5 s, 10⁻⁶ 1.9 min.'}]}
+];
+const PARTS_AFTER=[
+ {id:'part6',no:'Part 6',title:'Evaluation for the lab report',ref:'Script page 12 · "Evaluation"',tasks:[
+  {n:'6.1',t:'Notes during the lab: a few sentences per task',c:['rep']},
+  {n:'6.2',t:'Compare measurements with your preparation',c:['rep'],h:'Differences? Where do they come from?'},
+  {n:'6.3',t:'Plot BER against SNR (log scale)',c:['rep'],th:['berPts'],h:'Y: 0.1, 0.01, 0.001 … not %.'},
+  {n:'6.4',t:'Influence of the threshold on the BER curve',c:['rep'],h:'Off the middle → the curve moves right.'+L('ber','Theory 3.3')},
+  {n:'6.5',t:'Hand in before the next lab'}]}
+];
+const SETUP=[['Scope trigger','Ext. trigger (back) ← PNG Sync'],['Extra scope inputs','D0 Clock · D1 Mod_In · D2 Discharge · D3 Det_Out'],['Spectrum analyzer range','0–20 · 0–40 · 0–80 kHz: set the stop frequency per task'],['Analyzer setup file','load D:\\UPV\\DC-Lab\\Spek20k.set'],['Board supply','±15 V and GND']];
+
+/* ---------- labeled photos (from the lecture video notes) ---------- */
+const PC={mod:'#6656CF',car:'#6B7383',rf:'#1D6CD6',dem:'#0797B4',dis:'#8A5A2B',int:'#D0522A',sh:'#B5761C',dec:'#4D8A16',det:'#C2367A',clk:'#334155',dev:'#17202B',set:'#0D8768'};
+const PH={
+ bench:{alt:'The lab bench',pins:[
+  [19.6,7,'dev','Noise generator','adds noise (Part 5)'],[19.6,23,'dev','RMS voltmeter','effective voltage (Part 5)'],[20,40,'dev','Function generator','20 kHz carrier'],
+  [47.4,31,'dev','Oscilloscope','signals in time'],[80.9,31,'dev','Spectrum analyzer','signals in frequency'],
+  [34.8,67.7,'dev','Channel unit Σ','amplify · add noise'],[34.8,87.7,'dev','PNG (randomizer)','random bits · clock'],[60,86,'rf','Digitale AM board','modulator + demodulator']]},
+ png:{alt:'PNG front panel',pins:[
+  [31,26.5,'set','FREQUENZ','set 4 kHz'],[13,77,'clk','TAKT (clock)','→ scope Ch 2 + BERM clock'],[31.7,76,'set','PERIODE','up 2⁸−1: scope · down 2¹⁶−1: spectrum, BER'],
+  [48.3,76,'set','RUN / HOLD','set RUN'],[68.3,77.6,'dev','Sync','→ scope Ext. trigger (back)'],[80.9,77.6,'mod','TTL','→ Mod_IN + scope Ch 1']]},
+ scopegen:{alt:'Oscilloscope and function generator from the lecture',pins:[
+  [73.5,38,'set','Function generator','Sine · 20 kHz · 300 mVpp · offset 0 V · phase 0°'],[11.7,26.5,'mod','Ch 1: bits','1 V/div'],[15.9,45.8,'rf','RF_OUT','100 mV/div'],[22,70,'dev','Time and trigger','100 µs/div · trigger Ext']]},
+ board:{alt:'Digitale AM board front panel',pins:[
+  [6.3,73.6,'mod','Mod_IN','← PNG TTL','Part 2–5'],[26,72.7,'set','Mod-In-Offset','turn for OOK or BPSK','Part 2–3'],[6.3,87.6,'car','Carrier-Mod_IN','← function generator','Part 2–5'],[22,86.2,'rf','RF_OUT','→ scope (Part 2), → channel unit Σ (from Part 3)','Part 2–5'],
+  [7.3,32.9,'rf','Aux (= RF_In)','← channel unit Σ','Part 3–5'],[6.3,47.6,'car','Carrier-Demod_IN','← function generator','Part 3–5'],[29.2,14.4,'dem','Demod_OUT','→ scope, analyzer','Part 3'],
+  [54.7,62.8,'clk','Clock_IN','← PNG clock (BNC T to BERM)','Part 4–5'],[65.4,43.1,'dis','Discharge','reset pulse, only look with the scope','Part 4'],[67,84.4,'set','Sampling-Point','read the top of Int_OUT','Part 4'],
+  [69.7,14.4,'int','Int_OUT','integrator → scope','Part 4–5'],[81,9.3,'sh','Int-S&H_OUT','→ scope (Part 4), RMS meter (Part 5)','Part 4–5'],[92.8,44.9,'dec','Decision-Level','threshold, only measure the voltage','Part 4'],[92.8,63.7,'set','Decision-Level knob','0.5 V OOK · 0 V BPSK','Part 4'],[92.8,13.5,'det','Det_OUT','→ scope (Part 4), BERM B (Part 5)','Part 4–5']]},
+ modpart:{alt:'Modulator part of the board',pins:[[13.3,36,'mod','Mod_IN','← PNG TTL (bits)'],[51,37,'set','Mod-In-Offset','OOK / BPSK'],[13.3,75,'car','Carrier-Mod_IN','← function generator (sine)'],[44.8,66.6,'rf','RF_OUT','→ scope (multiplied)']]},
+ wordgen:{alt:'16-bit word generator',pins:[[65,31,'set','BITSCHALTER 1–16','set a fixed pattern, e.g. 1000.0000.0000.0000'],[43.8,77.6,'mod','TTL out','the pattern'],[81.8,87,'clk','TAKTFREQUENZ','clock 32 · 64 · 128 kHz']],note:'The DCL-3 script uses the PNG. Ask if you need this one.'},
+ lpfbench:{alt:'Bench with the low-pass filter connected',pins:[[30,92,'dem','Low-pass filter','Demod_OUT goes in here'],[30,55.8,'dev','Channel unit Σ',''],[30,72,'dev','PNG',''],[60.5,65,'rf','Digitale AM board',''],[36.5,12,'mod','Scope','low-passed signal'],[80,12,'dev','Spectrum analyzer','spectrum']]},
+ lpfscope:{alt:'Scope picture with the low-pass filter',pins:[[40,24.5,'mod','Mod_IN bits',''],[28,37.6,'dem','After the low-pass filter','smoother, but delayed'],[31.7,60,'rf','Demod_OUT','before the filter']]}
+};
+function photo(k){const p=PH[k];
+  /* red = you set or turn it, gray = only where it is / what to connect. Set items first, so numbers stay in order */
+  const pins=[...p.pins.filter(q=>q[2]==='set'),...p.pins.filter(q=>q[2]!=='set')];
+  const col=q=>q[2]==='set'?'var(--setc)':'var(--whr)';
+  const li=(q,i)=>`<li><span class="pin-s" style="background:${col(q)}">${i+1}</span><span><b>${esc(q[3])}</b>${q[4]?` <span class="${q[2]==='set'?'set':'det-t'}">${esc(q[4])}</span>`:''}${q[5]?` <span class="part-chip">${q[5]}</span>`:''}</span></li>`;
+  const nSet=pins.filter(q=>q[2]==='set').length;
+  let lg='';
+  if(nSet)lg+=`<p class="lg-h set">Set</p><ol class="ph-legend">${pins.slice(0,nSet).map((q,i)=>li(q,i)).join('')}</ol>`;
+  if(pins.length>nSet)lg+=`<p class="lg-h">Where it is</p><ol class="ph-legend">${pins.slice(nSet).map((q,i)=>li(q,i+nSet)).join('')}</ol>`;
+  return `<figure class="photo"><div class="ph-wrap"><img src="dcl3-img/${k}.jpg" alt="${p.alt}" loading="lazy">${pins.map((q,i)=>`<span class="pin" style="left:${q[0]}%;top:${q[1]}%;background:${col(q)}">${i+1}</span>`).join('')}</div>
+    ${lg}${p.note?`<p class="small">${p.note}</p>`:''}</figure>`;}
+function renderPart(p){
+  let h=`<section class="part" id="${p.id}"><div class="part-head"><span class="part-no">${p.no}</span><h2>${esc(p.title)}</h2><span class="part-ref">${p.ref}</span></div>`;
+  if(p.setup){h+=`<p class="setnote"><span class="dot" style="background:var(--setc)"></span> Red = you set or turn this. <span class="dot" style="background:var(--whr)"></span> Gray = only where it is.</p>
+    <h3 class="sub-h">The bench</h3>${photo('bench')}
+    <h3 class="sub-h">PNG (randomizer): what to set</h3>${photo('png')}
+    <h3 class="sub-h">Function generator: the 20 kHz carrier</h3>${photo('scopegen')}
+    <h3 class="sub-h">Digitale AM board: every jack</h3><p class="small">You don't use every jack at once. The wiring grows part by part: the chip shows when you need it. Once a cable is in, leave it for the next parts. Jacks without a number (BP_IN, BP_OUT, Int, Offset-Komp.) are not used.</p>${photo('board')}
+    <div class="panel-legend"><span>Panel name = script name:</span><span><b>Aux</b> = RF_In</span><span><b>Int-S&amp;H_OUT</b> = Int_S&amp;H_Out</span><span><b>Decision-Level</b> = Dec_Level</span><span><b>Carrier-Mod_IN</b>, <b>Carrier-Demod_IN</b> = Carrier_In</span><span>Gray = not in the DCL-3 tasks</span><span>No Noise_In jack on this panel: noise goes in through the channel unit Σ</span></div>
+    <h3 class="sub-h">Other settings</h3>
+    <div class="specs">${SETUP.map(([k,v])=>`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div><div class="careful"><b>Careful:</b> connectors sit on the bare board, plug gently. Don't touch under the plexiglass, the heat sinks are hot.</div>`;}
+  if(p.d)h+=`<div class="pic">${DIAG[p.d]()}</div>`;
+  if(p.ph)h+=p.ph.map(k=>photo(k)).join('');
+  if(p.pre)h+=`<p class="small">${p.pre}</p>`;
+  if(p.box)h+=`<div class="pbox">${p.box}</div>`;
+  if(p.tasks)h+=`<div class="tasks">${p.tasks.map(t=>{if(t.g)return `<h4 class="tgrp">${t.g}</h4>`;const id='c'+t.n.replace('.','-');
+    const chips=(t.c||[]).map(k=>`<span class="chip ${C[k][0]}">${C[k][1]}</span>`).join('');
+    const how=t.how?`<div class="howto"><div class="howto-t">How to set averaging</div><ol>${t.how.map(x=>`<li>${x}</li>`).join('')}</ol>${t.howNote?`<div class="small">${esc(t.howNote)}</div>`:''}</div>`:'';
+    const more=(t.th||t.h||t.how)?`<div class="t-more">${(t.th||[]).map(thumb).join('')}${t.h?`<span class="hint">${esc(t.h)}</span>`:''}${how}</div>`:'';
+    return `<div class="task" id="t${t.n.replace('.','-')}"><input type="checkbox" id="${id}" data-task="${t.n}"><div class="t-line"><label for="${id}"><span class="num">${t.n}</span>${esc(t.t)}</label>${chips}</div>${more}</div>`;}).join('')}</div>`;
+  if(p.phEnd)h+=`<button class="btn tgl" type="button" aria-expanded="false" data-tgl="${p.id}-end"><span class="tgl-ar">▸</span> ${p.phEndTitle||''}</button><div class="tgl-body" id="${p.id}-end" hidden>`+p.phEnd.map(k=>photo(k)).join('')+`</div>`;
+  return h+'</section>';
+}
+/* ---------- ticks ---------- */
+const KEY='dcl3-lab-guide-v1';
+const EX={mode:'v',ex:true,ref:{es:'0.5',e25:'0.9',n25:'0.30'},
+  rows:[['0.30','0.90','0.25'],['0.243','0.786','0.20'],['0.197','0.703','0.15'],['0.16','0.642','0.10'],['0.13','0.601','0.060'],['0.105','0.569','0.030'],['0.085','0.548','0.010'],['0.069','0.535','0.0020'],['0.056','0.524','0.00020'],['0.05','0.519','0.00004']]};
+let ST={done:{},sheet:JSON.parse(JSON.stringify(EX))};
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.sheet&&o.done)ST=o;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ST));}catch(e){}}
+/* ---------- data sheet ---------- */
+const num=s=>{if(s===undefined||s===null)return NaN;const t=String(s).trim().replace(',','.');return t===''?NaN:Number(t);};
+function erfc(z){const a=Math.abs(z),t=1/(1+0.3275911*a),y=t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-a*a);return z>=0?y:2-y;}
+const Q=x=>0.5*erfc(x/Math.SQRT2);
+const sup=n=>String(n).split('').map(ch=>({'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'})[ch]).join('');
+function calc(){
+  const sh=ST.sheet,es=num(sh.ref.es),e25=num(sh.ref.e25),n25=num(sh.ref.n25);
+  let ok=isFinite(es)&&isFinite(e25)&&isFinite(n25),msg='',bad=false,snrOf=()=>NaN;
+  if(!ok){msg='Fill in the three values above to get the SNR.';}
+  else if(e25<=es){msg='U_E at BER ≈ 0.25 must be bigger than U_ES. Check the values.';bad=true;ok=false;}
+  else if(sh.mode==='v'){
+    if(n25<=0){msg='U_NG at BER ≈ 0.25 must be bigger than 0.';bad=true;ok=false;}
+    else{const c=(e25*e25-es*es)/(n25*n25);snrOf=n=>n>0?10*Math.log10(es*es/(c*n*n)):NaN;msg='c = '+c.toPrecision(4)+' · SNR at BER ≈ 0.25: '+snrOf(n25).toFixed(1)+' dB';}
+  }else{const s25=10*Math.log10(es*es/(e25*e25-es*es));snrOf=n=>s25-(n-n25);msg='SNR at BER ≈ 0.25: '+s25.toFixed(1)+' dB';}
+  $('refMsg').textContent=msg;$('refMsg').className='msg'+(bad?' bad':'');
+  const pts=[];
+  sh.rows.forEach((r,i)=>{const s=ok?snrOf(num(r[0])):NaN,b=num(r[2]);const cell=$('snr'+i);if(cell)cell.textContent=isFinite(s)?s.toFixed(1):'–';if(isFinite(s)&&b>0&&b<=1)pts.push([s,b]);});
+  drawPlot(pts);matlab();
+}
+function renderRows(){
+  $('rows').innerHTML=ST.sheet.rows.map((r,i)=>`<tr><td class="idx">${i+1}</td>
+    <td><input id="r${i}n" data-r="${i}" data-c="0" inputmode="decimal" autocomplete="off" value="${r[0]}" aria-label="Row ${i+1} noise"></td>
+    <td><input id="r${i}e" data-r="${i}" data-c="1" inputmode="decimal" autocomplete="off" value="${r[1]}" aria-label="Row ${i+1} U_E"></td>
+    <td><input id="r${i}b" data-r="${i}" data-c="2" inputmode="decimal" autocomplete="off" value="${r[2]}" aria-label="Row ${i+1} BER"></td>
+    <td class="out" id="snr${i}">–</td>
+    <td><button class="del" type="button" data-del="${i}" aria-label="Remove row ${i+1}">×</button></td></tr>`).join('');
+}
+function paintSheet(){
+  const sh=ST.sheet;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.mode)));
+  $('refN25Lbl').innerHTML=sh.mode==='v'?'U<sub>NG</sub> at BER ≈ 0.25 (5.7)':'Noise at BER ≈ 0.25 (5.7), dBr';
+  $('colNoise').innerHTML=sh.mode==='v'?'U<sub>NG</sub> (V)':'Noise (dBr)';
+  $('refEs').value=sh.ref.es;$('refE25').value=sh.ref.e25;$('refN25').value=sh.ref.n25;
+  $('exNote').hidden=!sh.ex;renderRows();calc();
+}
+function touched(){if(ST.sheet.ex){ST.sheet.ex=false;$('exNote').hidden=true;}save();}
+$('rows').addEventListener('input',e=>{const t=e.target;if(t.dataset.r===undefined)return;ST.sheet.rows[+t.dataset.r][+t.dataset.c]=t.value;touched();calc();});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;ST.sheet.rows.splice(+b.dataset.del,1);if(!ST.sheet.rows.length)ST.sheet.rows.push(['','','']);touched();renderRows();calc();});
+[['refEs','es'],['refE25','e25'],['refN25','n25']].forEach(([id,k])=>$(id).addEventListener('input',e=>{ST.sheet.ref[k]=e.target.value;touched();calc();}));
+$('addRow').addEventListener('click',()=>{ST.sheet.rows.push(['','','']);touched();renderRows();calc();const el=$('r'+(ST.sheet.rows.length-1)+'n');if(el)el.focus();});
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.sheet.mode=b.dataset.v;touched();paintSheet();});
+$('loadEx').addEventListener('click',()=>{ST.sheet=JSON.parse(JSON.stringify(EX));save();paintSheet();});
+$('clearSheet').addEventListener('click',()=>{ST.sheet={mode:ST.sheet.mode,ex:false,ref:{es:'',e25:'',n25:''},rows:[['','',''],['','',''],['','','']]};save();paintSheet();});
+function drawPlot(pts){
+  const X0=70,X1=650,Yt=24,Yb=250;
+  let xmin=-4,xmax=14;pts.forEach(([s])=>{xmin=Math.min(xmin,Math.floor(s/2)*2-2);xmax=Math.max(xmax,Math.ceil(s/2)*2+2);});
+  const ymin=-6,fx=d=>X0+(d-xmin)/(xmax-xmin)*(X1-X0),fy=b=>Yt+(0-Math.log10(Math.max(b,1e-6)))/(0-ymin)*(Yb-Yt);
+  const Tt=(x,y,t,a,st)=>`<text x="${x}" y="${y}" text-anchor="${a||'start'}" style="font-size:11px;fill:var(--muted);${st||''}">${t}</text>`;
+  let s='';
+  for(let e=0;e>=ymin;e--){const y=fy(Math.pow(10,e)).toFixed(1);s+=`<line x1="${X0}" y1="${y}" x2="${X1}" y2="${y}" style="stroke:var(--line);stroke-width:.8"/>`+Tt(X0-8,+y+4,e===0?'1':e===-1?'0.1':'10'+sup(e),'end');}
+  const step=(xmax-xmin)>24?4:2;
+  for(let d=Math.ceil(xmin/step)*step;d<=xmax;d+=step){const x=fx(d).toFixed(1);s+=`<line x1="${x}" y1="${Yt}" x2="${x}" y2="${Yb}" style="stroke:var(--line);stroke-width:.8"/>`+Tt(x,Yb+18,d,'middle');}
+  s+=Tt((X0+X1)/2,Yb+38,'SNR at the decision point in dB','middle')+Tt(X0,Yt-10,'BER (log scale)');
+  let p='';for(let i=0;i<=400;i++){const d=xmin+i/400*(xmax-xmin),b=Q(Math.sqrt(Math.pow(10,d/10)));if(b<1e-6)break;p+=(i?'L':'M')+fx(d).toFixed(1)+' '+fy(b).toFixed(1)+' ';}
+  s+=`<path d="${p}" style="fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:6 4"/>`;
+  const sp=[...pts].sort((a,b)=>a[0]-b[0]);
+  if(sp.length>1)s+=`<path d="${sp.map((q,i)=>(i?'L':'M')+fx(q[0]).toFixed(1)+' '+fy(q[1]).toFixed(1)).join(' ')}" style="fill:none;stroke:var(--accent);stroke-width:2"/>`;
+  sp.forEach(q=>s+=`<circle cx="${fx(q[0]).toFixed(1)}" cy="${fy(q[1]).toFixed(1)}" r="4.5" style="fill:var(--accent);stroke:var(--surface);stroke-width:1.5"/>`);
+  const lx=X1-210,ly=Yt+12;
+  s+=`<line x1="${lx}" y1="${ly}" x2="${lx+22}" y2="${ly}" style="stroke:var(--accent);stroke-width:2"/><circle cx="${lx+11}" cy="${ly}" r="4" style="fill:var(--accent)"/>`+Tt(lx+30,ly+4,ST.sheet.ex?'measured (example)':'measured','start','fill:var(--fg)');
+  s+=`<line x1="${lx}" y1="${ly+18}" x2="${lx+22}" y2="${ly+18}" style="stroke:var(--muted);stroke-width:1.6;stroke-dasharray:6 4"/>`+Tt(lx+30,ly+22,'ideal BPSK','start','fill:var(--fg)');
+  if(!sp.length)s+=Tt((X0+X1)/2,(Yt+Yb)/2,'Your points appear here.','middle','font-size:13px');
+  $('berPlot').innerHTML=s;
+}
+function matlab(){
+  const sh=ST.sheet,col=c=>'['+sh.rows.map(r=>String(r[c]).trim().replace(',','.')).filter(v=>v!=='').join(' ')+']';
+  const v=x=>String(x).trim().replace(',','.')||'';
+  $('matlab').textContent=(sh.mode==='v'
+    ?`U_ES    = ${v(sh.ref.es)};\nU_E025  = ${v(sh.ref.e25)};\nU_NG025 = ${v(sh.ref.n25)};\n\nU_NG = ${col(0)};\nU_E  = ${col(1)};\nBER  = ${col(2)};`
+    :`U_ES      = ${v(sh.ref.es)};\nU_E025    = ${v(sh.ref.e25)};\nPn_dBr025 = ${v(sh.ref.n25)};\n\nU_E    = ${col(1)};\nPn_dBr = ${col(0)};\nBER    = ${col(2)};`);
+}
+$('copyM').addEventListener('click',()=>{const t=$('matlab').textContent;
+  const done=()=>{$('copyMsg').textContent='Copied';setTimeout(()=>$('copyMsg').textContent='',1800);};
+  const fallback=()=>{const r=document.createRange();r.selectNodeContents($('matlab'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copyMsg').textContent='Selected. Press Ctrl+C or ⌘C.';};
+  try{navigator.clipboard.writeText(t).then(done,fallback);}catch(e){fallback();}});
+document.querySelectorAll('[data-d]').forEach(e=>e.innerHTML=DIAG[e.dataset.d]());
+document.querySelectorAll('[data-ph]').forEach(e=>e.innerHTML=photo(e.dataset.ph));
+paintSheet();
+</script>
+</body>
+</html>

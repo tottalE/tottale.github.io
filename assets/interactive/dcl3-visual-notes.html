@@ -244,6 +244,7 @@ if(window.self!==window.top){
   <div class="controls">
     <span class="label">Signal</span>
     <div class="seg" data-key="spec"><button data-v="sine" aria-pressed="false">Sine wave</button><button data-v="ook" aria-pressed="true">Bits 0 / 1</button><button data-v="bpsk" aria-pressed="false">Bits −1 / +1</button></div>
+    <div class="seg" data-key="specSc"><button data-v="lin" aria-pressed="false">Linear</button><button data-v="db" aria-pressed="true">dB (like the analyzer)</button></div>
     <label class="slider"><span class="label">Rate</span><input id="specRate" type="range" min="1" max="8" step="1" value="4"><span id="specRo" class="readout"></span></label>
   </div>
   <div class="plot"><svg id="svgSpec" viewBox="0 0 680 405" role="img" aria-label="Time signal and spectrum"></svg></div>
@@ -278,6 +279,15 @@ if(window.self!==window.top){
   <p class="note" id="modemNote"></p>
 </div>
 
+<div class="widget" id="matched">
+  <h3>Matched filter</h3>
+  <div class="controls">
+    <label class="slider"><span class="label">Look at</span><input id="mfAt" type="range" min="0" max="119" step="1" value="60"><span id="mfRo" class="readout"></span></label>
+    <button class="btn" id="mfNew" type="button">New noise</button>
+  </div>
+  <div class="plot"><svg id="svgMf" viewBox="0 0 680 270" role="img" aria-label="A noisy bit 1: reading one instant can be wrong, adding up the whole bit gives a clear answer"></svg></div>
+</div>
+
 <div class="widget" id="ber">
   <h3>Threshold and BER</h3>
   <div class="controls">
@@ -295,6 +305,26 @@ if(window.self!==window.top){
 <div class="widget" id="bercurve">
   <h3>BER curve</h3>
   <div class="plot"><svg id="svgBerCurve" viewBox="0 0 680 300" role="img" aria-label="BER against SNR on a log scale, ideal BPSK curve with the lab's start and stop range"></svg></div>
+</div>
+
+<div class="widget" id="snr">
+  <h3>BER and SNR</h3>
+  <div class="controls">
+    <label class="slider"><span class="label">SNR</span><input id="snrDb" type="range" min="0" max="14" step="0.5" value="4"><span id="snrRo" class="readout"></span></label>
+  </div>
+  <div class="plot"><svg id="svgSnr" viewBox="0 0 680 280" role="img" aria-label="Two bell curves that get narrower when the SNR goes up, with the BER"></svg></div>
+  <div class="metrics">
+    <div class="metric"><div class="k">BER</div><div class="v" id="snrBer"></div></div>
+  </div>
+</div>
+
+<div class="widget" id="eye">
+  <h3>Eye diagram</h3>
+  <div class="controls">
+    <label class="slider"><span class="label">Noise</span><input id="eyeSg" type="range" min="0" max="0.6" step="0.01" value="0.1"><span id="eyeRo" class="readout"></span></label>
+    <button class="btn" id="eyeNew" type="button">New bits</button>
+  </div>
+  <div class="plot"><svg id="svgEye" viewBox="0 0 680 280" role="img" aria-label="Eye diagram of Int_Out: many bits drawn on top of each other, the opening at the sampling point shrinks with noise"></svg></div>
 </div>
 
 <div class="widget" id="lab">
@@ -334,7 +364,7 @@ if(window.self!==window.top){
 
 <script>
 const $=id=>document.getElementById(id);
-const S={key:'OOK',spec:'ook',modemSt:'1',modemTy:'sine',labM:'OOK',labV:'t',nzM:'OOK'};
+const S={key:'OOK',spec:'ook',specSc:'db',modemSt:'1',modemTy:'sine',labM:'OOK',labV:'t',nzM:'OOK'};
 const tx=(x,y,t,a,c,st)=>`<text x="${x}" y="${y}" text-anchor="${a||'start'}" class="${c||'t-m'}"${st?` style="${st}"`:''}>${t}</text>`;
 const pth=(d,col,w,dash,op)=>`<path d="${d}" style="fill:none;stroke:${col};stroke-width:${w||1.6}${dash?';stroke-dasharray:'+dash:''}${op?';opacity:'+op:''}"/>`;
 const ln=(x1,y1,x2,y2,col,w,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:${col};stroke-width:${w||1}${dash?';stroke-dasharray:'+dash:''}"/>`;
@@ -393,15 +423,15 @@ function drawSpec(){
   s+=tx(X1,fb+38,'f in kHz','end');
   const line=(f,a)=>{const x=fx(f);return ln(x,fb,x,fb-a*fh,'var(--hot)',2.4)+dot(x,fb-a*fh,'var(--hot)',4);};
   if(S.spec==='sine'){s+=line(R,1)+tx(fx(R)+8,fb-fh+4,R+' kHz','start','t-p');}
-  else{const amp=S.spec==='ook'?0.55:0.9;let q='';for(let i=0;i<=600;i++){const f=i/600*F;q+=(i?'L':'M')+fx(f).toFixed(1)+' '+(fb-sinc2(f/R)*amp*fh).toFixed(1)+' ';}
+  else{const amp=S.spec==='ook'?0.55:0.9,dbv=v=>Math.max(0,(10*Math.log10(Math.max(v,1e-9))+30)/30),hv=f=>S.specSc==='db'?dbv(sinc2(f/R))*amp:sinc2(f/R)*amp;let q='';for(let i=0;i<=600;i++){const f=i/600*F;q+=(i?'L':'M')+fx(f).toFixed(1)+' '+(fb-hv(f)*fh).toFixed(1)+' ';}
     s+=pth(q,'var(--trace)',1.8);
     for(let k=1;k*R<=F;k++)s+=dot(fx(k*R),fb,'var(--amber)');
-    s+=tx(fx(R)+6,fb-12,'first zero = '+R+' kHz');
+    s+=tx(fx(R)+6,fb+(S.specSc==='db'?-fh*0.62:-12),'first zero = '+R+' kHz');
     if(S.spec==='ook')s+=line(0,1)+tx(fx(0)+8,fb-fh+4,'DC line (0 Hz)','start','t-p');}
   $('svgSpec').innerHTML=s;
   $('specRo').textContent=S.spec==='sine'?`${R} kHz · period ${Math.round(1000/R)} µs`:`${R} kHz · T = ${Math.round(1000/R)} µs`;
   $('specNote').textContent={sine:'A pure sine wave has only one frequency, so the spectrum is one single line. Move the slider: the line moves with it.',
-    ook:'Bits 0 / 1: a spread-out hill (sinc²) with zeros (orange dots) at 1/T, 2/T, 3/T … The average of 0 and 1 is not zero, so there is also a DC line at 0 Hz. Faster bits make the hill wider.',
+    ook:'Bits 0 / 1: round humps (sinc²) with zeros (orange dots) at 1/T, 2/T, 3/T … In dB (like the analyzer) you see every hump; in linear only the first one is big. The average of 0 and 1 is not zero, so there is also a DC line at 0 Hz.',
     bpsk:'Bits −1 / +1: the same hill and the same zeros. The average of −1 and +1 is zero, so there is no DC line.'}[S.spec];
 }
 
@@ -638,7 +668,7 @@ function drawNoise(){
   const d0=lo-1,d1=hi+1,X0=50,X1=640,W=X1-X0,base=225,Hh=150,xp=v=>X0+(v-d0)/(d1-d0)*W;
   const pdf=(x,mu)=>Hh*(0.08/sg)*Math.exp(-((x-mu)*(x-mu))/(2*sg*sg));
   let s='';
-  s+=ln(X0,base,X1,base,'var(--fg)',1);
+  s+=ln(X0,base,X1,base,'var(--fg)',1)+ln(X0,base,X0,40,'var(--fg)',1)+tx(X0+8,46,'how often','start','t-p');
   const curve=(mu,col)=>{let p='';for(let i=0;i<=400;i++){const x=d0+i/400*(d1-d0);p+=(i?'L':'M')+xp(x).toFixed(1)+' '+(base-Math.min(pdf(x,mu),Hh+20)).toFixed(1)+' ';}return pth(p,col,2);};
   const tail=(mu,from,to)=>{let p=`M${xp(from).toFixed(1)} ${base} `;for(let i=0;i<=200;i++){const x=from+i/200*(to-from);p+=`L${xp(x).toFixed(1)} ${(base-Math.min(pdf(x,mu),Hh+20)).toFixed(1)} `;}p+=`L${xp(to).toFixed(1)} ${base} Z`;return `<path d="${p}" style="fill:var(--hot);opacity:.45;stroke:none"/>`;};
   s+=tail(lo,thr,d1)+tail(hi,d0,thr);
@@ -659,6 +689,89 @@ function drawNoise(){
   $('nzThrRo').textContent=thr.toFixed(2)+' V';
 }
 
+/* BER and SNR: OOK 0 V / 1 V, threshold 0.5 V, SNR = mean square / sigma^2 */
+function drawSnr(){
+  const db=+$('snrDb').value,sg=Math.sqrt(0.5/Math.pow(10,db/10)),thr=0.5;
+  const d0=-1,d1=2,X0=60,X1=640,W=X1-X0,base=205,Hh=150,xp=v=>X0+(v-d0)/(d1-d0)*W;
+  const pdf=(x,mu)=>Hh*(0.2/sg)*Math.exp(-((x-mu)*(x-mu))/(2*sg*sg));
+  const yv=(x,mu)=>(base-Math.min(pdf(x,mu),Hh)).toFixed(1);
+  let s='';
+  const tail=(mu,from,to)=>{let p=`M${xp(from).toFixed(1)} ${base} `;for(let i=0;i<=200;i++){const x=from+i/200*(to-from);p+=`L${xp(x).toFixed(1)} ${yv(x,mu)} `;}return `<path d="${p}L${xp(to).toFixed(1)} ${base} Z" style="fill:var(--hot);opacity:.35"/>`;};
+  const curve=(mu,col)=>{let p='';for(let i=0;i<=400;i++){const x=d0+i/400*(d1-d0);p+=(i?'L':'M')+xp(x).toFixed(1)+' '+yv(x,mu)+' ';}return pth(p,col,2);};
+  s+=tail(0,thr,d1)+tail(1,d0,thr);
+  s+=curve(0,'var(--violet)')+curve(1,'var(--trace-2)');
+  s+=ln(X0,base,X1,base,'var(--fg)',1)+ln(X0,base,X0,40,'var(--fg)',1);
+  s+=tx(X0+8,46,'how often','start','t-p');
+  s+=ln(xp(thr),40,xp(thr),base+4,'var(--amber)',1.6,'6 4');
+  s+=tx(xp(thr)+8,46,'threshold 0.5 V','start','t-p','fill:var(--amber)');
+  [[0,'0 V'],[0.5,'0.5 V'],[1,'1 V']].forEach(([v,t])=>{s+=ln(xp(v),base,xp(v),base+6,'var(--fg)',1)+tx(xp(v),base+22,t,'middle','t-p');});
+  s+=tx(xp(0),base+40,'bit 0 sent','middle','t-p','fill:var(--violet)')+tx(xp(1),base+40,'bit 1 sent','middle','t-p','fill:var(--trace-2)');
+  s+=tx(X1,base+40,'voltage at Int_S&amp;H_Out','end','t-p');
+  $('svgSnr').innerHTML=s;
+  const ber=Q((thr-0)/sg);
+  $('snrRo').textContent=db.toFixed(1)+' dB';
+  $('snrBer').textContent=fmtBer(ber);
+}
+
+/* Matched filter: one instant vs adding up the whole bit (bit 1 sent, OOK, threshold 0.5) */
+let mfNz=[];
+function newMfNoise(){mfNz=Array.from({length:120},()=>gauss());drawMf();}
+function drawMf(){
+  if(!mfNz.length)mfNz=Array.from({length:120},()=>gauss());
+  const N=120,k=+$('mfAt').value,x=mfNz.map((n,i)=>1+0.6*Math.cos(2*Math.PI*10*i/N)+0.7*n);
+  const top=50,bot=200,yv=v=>bot-(v+1)/3.5*(bot-top),thr=0.5;
+  const L0=50,L1=310,R0=380,R1=640,lx=i=>L0+i/(N-1)*(L1-L0),rx=i=>R0+i/(N-1)*(R1-R0);
+  let s='';
+  s+=tx((L0+L1)/2,22,'Look at one instant','middle','t-p','font-weight:600')+tx((R0+R1)/2,22,'Add up the whole bit','middle','t-p','font-weight:600');
+  [[L0,L1],[R0,R1]].forEach(([a,b])=>{s+=ln(a,yv(0),b,yv(0),'var(--fg)',1)+ln(a,yv(thr),b,yv(thr),'var(--amber)',1.4,'6 4');});
+  s+=tx(L0-6,yv(thr)+4,'0.5','end','t-p','fill:var(--amber)')+tx(L0-6,yv(0)+4,'0','end','t-p');
+  let p='';x.forEach((v,i)=>{p+=(i?'L':'M')+lx(i).toFixed(1)+' '+yv(Math.max(-1,Math.min(2.5,v))).toFixed(1)+' ';});
+  s+=pth(p,'var(--s-dem)',1.3);
+  const v=x[k],okL=v>thr;
+  s+=ln(lx(k),top-6,lx(k),bot,'var(--muted)',1,'2 3');
+  s+=`<circle cx="${lx(k).toFixed(1)}" cy="${yv(Math.max(-1,Math.min(2.5,v))).toFixed(1)}" r="6" style="fill:${okL?'var(--s-dec)':'var(--hot)'}"/>`;
+  s+=tx((L0+L1)/2,bot+30,'Value '+v.toFixed(2)+' V → decide '+(okL?'1':'0'),'middle','t-p');
+  s+=tx((L0+L1)/2,bot+50,okL?'Correct this time':'Wrong! Noise fooled it','middle','t-p','font-weight:600;fill:'+(okL?'var(--s-dec)':'var(--hot)'));
+  let sum=0,q='';x.forEach((v,i)=>{sum+=v;q+=(i?'L':'M')+rx(i).toFixed(1)+' '+yv(sum/N).toFixed(1)+' ';});
+  s+=pth(q,'var(--s-int)',2.2);
+  const m=sum/N,okR=m>thr;
+  s+=`<circle cx="${rx(N-1).toFixed(1)}" cy="${yv(m).toFixed(1)}" r="6" style="fill:${okR?'var(--s-dec)':'var(--hot)'}"/>`;
+  s+=tx((R0+R1)/2,bot+30,'End of bit '+m.toFixed(2)+' V → decide '+(okR?'1':'0'),'middle','t-p');
+  s+=tx((R0+R1)/2,bot+50,okR?'Correct: noise cancelled out':'Wrong (very rare)','middle','t-p','font-weight:600;fill:'+(okR?'var(--s-dec)':'var(--hot)'));
+  $('svgMf').innerHTML=s;
+  $('mfRo').textContent=Math.round(k/(N-1)*100)+' % of the bit';
+}
+/* Eye diagram: Int_Out (OOK), 2 bits per screen, scope triggered on the bit clock */
+let eyeNz=[];
+function newEye(){eyeNz=Array.from({length:60},()=>({b:Math.random()<0.5?0:1,w:Array.from({length:41},()=>gauss())}));drawEye();}
+function drawEye(){
+  if(!eyeNz.length){newEye();return;}
+  const sg=+$('eyeSg').value,X0=60,X1=640,Yt=36,Yb=230,thr=0.5,N=40;
+  const xp=t=>X0+t/2*(X1-X0),yv=v=>Yb-(v+0.4)/1.8*(Yb-Yt);
+  let s=`<defs><clipPath id="eyeClip"><rect x="${X0}" y="${Yt-4}" width="${X1-X0}" height="${Yb-Yt+8}"/></clipPath></defs>`;
+  [1,2].forEach(k=>{s+=ln(xp(k),Yt-6,xp(k),Yb,'var(--muted)',1,'2 3');});
+  s+=tx(xp(1),Yt-12,'sampling point','middle','t-p')+tx(xp(2),Yt-12,'sampling point','end','t-p');
+  s+=ln(X0,yv(0),X1,yv(0),'var(--fg)',1)+tx(X0-6,yv(0)+4,'0 V','end','t-p')+tx(X0-6,yv(1)+4,'1 V','end','t-p');
+  s+=ln(X0,yv(thr),X1,yv(thr),'var(--amber)',1.3,'6 4')+tx(X0-6,yv(thr)+4,'0.5 V','end','t-p','fill:var(--amber)');
+  const ends=[[],[]];let g='';
+  eyeNz.forEach((tr,i)=>{
+    const nxt=eyeNz[(i+1)%eyeNz.length];
+    [[0,tr],[1,nxt]].forEach(([seg,bit])=>{
+      let v=0,p='';
+      for(let j=0;j<=N;j++){const t=j/N;if(j>0)v+=bit.b/N+sg*bit.w[j]/Math.sqrt(N);
+        p+=(j?'L':'M')+xp(seg+t).toFixed(1)+' '+yv(v).toFixed(1)+' ';}
+      if(seg===0)ends[bit.b].push(v);
+      g+=pth(p,'var(--s-int)',1.1,null,0.35);
+    });
+  });
+  s+=`<g clip-path="url(#eyeClip)">${g}</g>`;
+  const lo1=Math.min(...ends[1]),hi0=Math.max(...ends[0]),open=lo1-hi0;
+  if(open>0){const x=xp(1)+10;s+=ln(x,yv(lo1),x,yv(hi0),'var(--s-dec)',2.4)+ln(x-6,yv(lo1),x+6,yv(lo1),'var(--s-dec)',2.4)+ln(x-6,yv(hi0),x+6,yv(hi0),'var(--s-dec)',2.4);
+    s+=tx((X0+X1)/2,Yb+32,'Eye open: '+open.toFixed(2)+' V gap between the lowest 1 and the highest 0 (green)','middle','t-p','font-weight:600;fill:var(--s-dec)');}
+  else s+=tx((X0+X1)/2,Yb+32,'Eye closed: some 1s end below and some 0s above the threshold','middle','t-p','font-weight:600;fill:var(--hot)');
+  $('svgEye').innerHTML=s;
+  $('eyeRo').textContent=sg.toFixed(2)+' V';
+}
 /* Theory 3: threshold and BER */
 const berBits=[1,0,1,1,0,0,1,0,1,1,1,0,0,1,0,1,0,0,1,1,0,1,1,0];let berNz=[];
 function gauss(){let u=0,v=0;while(u===0)u=Math.random();while(v===0)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
@@ -694,13 +807,16 @@ function drawBerCurve(){
   s+=tx(fx(-3.6),fy(2e-3)+16,'your measured points will lie a bit to the right');
   $('svgBerCurve').innerHTML=s;
 }
-const redraw={key:drawKey,spec:drawSpec,modemSt:drawModem,modemTy:drawModem,labM:drawLab,labSec:()=>{S.labFocus=null;renderChips();drawCircuit();drawLab();},nzM:()=>{syncThrRange(true);drawNoise();}};
+const redraw={key:drawKey,spec:drawSpec,specSc:drawSpec,modemSt:drawModem,modemTy:drawModem,labM:drawLab,labSec:()=>{S.labFocus=null;renderChips();drawCircuit();drawLab();},nzM:()=>{syncThrRange(true);drawNoise();}};
 document.querySelectorAll('.seg').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));S[g.dataset.key]=b.dataset.v;redraw[g.dataset.key]();}));
 $('specRate').addEventListener('input',drawSpec);
 $('mixF').addEventListener('input',drawMix);
 $('modemF').addEventListener('input',drawModem);
 $('nzSigma').addEventListener('input',drawNoise);
+$('snrDb').addEventListener('input',drawSnr);
+$('mfAt').addEventListener('input',drawMf);
+$('eyeSg').addEventListener('input',drawEye);$('eyeNew').addEventListener('click',newEye);$('mfNew').addEventListener('click',newMfNoise);
 $('nzThr').addEventListener('input',drawNoise);
 $('nzCenter').addEventListener('click',()=>{syncThrRange(true);drawNoise();});
 $('svgCircuit').addEventListener('click',e=>{const el=e.target.closest('[data-sig]');if(el)setFocus(el.dataset.sig);});
@@ -709,7 +825,7 @@ syncThrRange(true);
 buildChips();drawCircuit();
 $('berSg').addEventListener('input',drawBerDots);$('berTh').addEventListener('input',drawBerDots);$('berNew').addEventListener('click',newBerNoise);
 newBerNoise();drawBerCurve();
-drawKey();drawSpec();drawMix();drawModem();drawLab();drawNoise();
+drawKey();drawSpec();drawMix();drawModem();drawLab();drawNoise();drawSnr();drawMf();newEye();
 </script>
 
 </body>

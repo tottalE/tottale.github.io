@@ -1,3 +1,4 @@
+#import "/.inkycap/notebox.typ": *
 #import "../lib/wiki.typ": *
 #import "@preview/wavy:0.1.3"
 

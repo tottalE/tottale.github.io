@@ -41,23 +41,60 @@ The whole trip of the bits in six steps. Click a step. Under each step is the la
 
 #important[Modulator = steps 1–2 (one mixer). Demodulator = steps 3–6: the mixer is only its first block.]
 
+== Matched filter
+`Demod_Out` is messy: noise and a 40 kHz wiggle. If the receiver looked at only one instant, a noise spike could fool it.
+
+So the integrator (OP2 + C) adds up the whole bit. The signal builds up, the noise and the wiggle cancel out. Move "Look at" to find an instant where one point gives the wrong answer.
+
+#interactive("interactive/dcl3-visual-notes.html?part=matched", title: "Matched filter")
+
+- *Discharge* empties the integrator after each bit, so every bit starts from 0.
+- For rectangle bits, adding up exactly one bit is the best way to fight noise. That is why the script calls it the "exact matched filter".
+
+#important[Matched filter = integrator (OP2 + C) + Discharge. There is no extra filter box.]
+
+*In the lab:*
+- `Int_Out` shows one ramp per bit (step 4 above).
+- Turn the Sampling-Point knob so the S&H reads at the top of the ramp, at the end of the bit.
+
 == Threshold and BER
 With noise, the value at `Int_S&H_Out` is never exactly 0 V or 1 V. The threshold (`Dec_Level`) decides: above = 1, below = 0. Red dots are bit errors.
 
 #interactive("interactive/dcl3-visual-notes.html?part=ber", title: "Threshold and BER")
 
-#important[Best threshold = exactly in the middle: 0.5 V for OOK, 0 V for BPSK. BER = wrong bits ÷ all bits (no unit).]
+#important[Best threshold = exactly in the middle: 0.5 V for OOK, 0 V for BPSK.]
 
-The lab measures one curve: BER against SNR. More SNR = fewer errors.
+== BER and SNR
+*BER (bit error ratio):* how many bits arrive wrong.\
+BER = wrong bits ÷ all bits. Example: 10 wrong out of 1,000,000 → BER = 10⁻⁵. Small is good.
+
+*SNR (signal-to-noise ratio):* how strong the signal is compared with the noise.\
+SNR = signal power ÷ noise power, usually in dB. Large is good.
+
+*How they connect:* the signal is the distance between the two hills, the noise is how wide they are.
+
+#interactive("interactive/dcl3-visual-notes.html?part=snr", title: "BER and SNR")
+
+- High SNR: narrow hills, almost no bit crosses the threshold. BER is tiny.
+- Low SNR: wide hills overlap, many bits cross. BER is large.
+
+#important[SNR is the cause, BER is the result. More SNR = fewer errors.]
+
+*In the lab (task 5):*
++ Change the noise. This changes the SNR.
++ For each noise level, calculate the SNR (Appendix A) and read the BER from the BER meter.
++ Plot BER (log scale) against SNR in dB. The curve goes down to the right.
 
 #interactive("interactive/dcl3-visual-notes.html?part=bercurve", title: "BER curve")
 
-+ No noise: measure `U_ES` (RMS at `Int_S&H_Out`). BER = 0.
-+ Turn the noise up until BER ≈ 0.25. Write down `U_E`, the noise setting and the BER.
-+ Turn the noise down 1 dB at a time and write them down again.
-+ Stop at BER ≈ 10⁻⁴ to 10⁻⁵. Plot BER against SNR in Matlab.
+== Eye diagram
+An eye diagram draws every bit on top of the others: the scope is triggered on the bit clock, so each new bit starts at the same place on the screen.
 
-#tip[You need at least 20 errors for a reliable BER, so small BERs take longer (10⁻⁵ ≈ 12.5 s).]
+Here it shows `Int_Out`: the ramps that go up are 1s, the flat ones are 0s. At the sampling point the S&H reads them. Move the noise and watch the gap between them.
+
+#interactive("interactive/dcl3-visual-notes.html?part=eye", title: "Eye diagram")
+
+#important[Open eye at the sampling point = 1s and 0s are clearly apart = few errors. More noise closes the eye = more bit errors.]
 
 = Prep tasks
 
@@ -67,7 +104,7 @@ Task 1 = oscilloscope (time). Task 2 = spectrum analyzer (frequency). Click a pi
 #interactive("interactive/dcl3-visual-notes.html?part=lab", title: "Task 1–2: Time and frequency")
 
 == Task 3: Threshold
-Noise spreads each level into a bell curve. The shaded tails on the wrong side of the threshold are bit errors.
+Noise spreads each level into a bell curve. The y-axis shows how often each voltage appears. The shaded tails on the wrong side of the threshold are bit errors.
 
 #interactive("interactive/dcl3-visual-notes.html?part=noise", title: "Task 3: Threshold")
 

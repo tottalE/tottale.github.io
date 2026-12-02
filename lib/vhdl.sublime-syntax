@@ -1,0 +1,35 @@
+%YAML 1.2
+---
+# Minimal VHDL syntax for Typst code highlighting
+name: VHDL
+file_extensions: [vhdl, vhd]
+scope: source.vhdl
+
+contexts:
+  main:
+    # comments: -- until end of line
+    - match: '--.*$'
+      scope: comment.line.double-dash.vhdl
+    # hex literals like X"B0AF_6AFB"
+    - match: '[Xx]"[0-9A-Fa-f_]+"'
+      scope: constant.numeric.vhdl
+    # strings
+    - match: '"[^"]*"'
+      scope: string.quoted.double.vhdl
+    # single bits like '0', '1', 'U'
+    - match: "'[01UXZWLHuxzwlh-]'"
+      scope: constant.character.vhdl
+    # keywords
+    - match: '(?i)\b(library|use|entity|is|generic|port|in|out|inout|end|architecture|of|begin|process|if|then|elsif|else|signal|variable|constant|for|loop|downto|to|wait|until|after|when|others|component|map|range|and|or|not|xor|nand|nor|all|assert|report|severity|failure|case|with|select|file|while|exit|next|null|return|function|type|subtype|array|record|open|mod|rem|abs)\b'
+      scope: keyword.control.vhdl
+    # types
+    - match: '(?i)\b(std_logic|std_logic_vector|signed|unsigned|integer|natural|positive|time|boolean|text|line|std_ulogic)\b'
+      scope: storage.type.vhdl
+    # common functions
+    - match: '(?i)\b(rising_edge|falling_edge|resize|to_signed|to_unsigned|to_integer|shift_left|shift_right|readline|read|writeline|write|file_open|file_close|endfile)\b'
+      scope: support.function.vhdl
+    # numbers and time units
+    - match: '\b[0-9][0-9_]*\b'
+      scope: constant.numeric.vhdl
+    - match: '(?i)\b(fs|ps|ns|us|ms|sec)\b'
+      scope: constant.numeric.vhdl

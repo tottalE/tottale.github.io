@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS Lab 3: Signal arithmetics</title>
+<style>
+:root{
+  --fg:#1f2328;--muted:#5b6168;--box:#dde1e5;--btn:#f8f9fa;--btn-line:#c8ccd1;--pressed:#eaecf0;
+  --L:#6a51a3;--R:#c05a00;--Y:#1d5fb8;--true:#9aa0a6;--psat:#2e7d32;--nsat:#c62828;--sign:#c62828;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue","Apple SD Gothic Neo",sans-serif;
+  --mono:Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);background:#fff;font-family:var(--sans);font-size:16px;line-height:1.75}
+.wrap{max-width:780px;margin:0 auto;padding:32px 16px 48px}
+header h1{font-size:26px;font-weight:600;margin:0 0 4px}
+header p{margin:0 0 24px;color:var(--muted)}
+.widget{display:grid;gap:10px;margin:0 0 40px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-size:14px}
+.controls label{display:flex;align-items:center;gap:8px;flex:1;min-width:240px}
+.controls input[type=range]{flex:1;min-width:0;accent-color:#0645ad}
+.group{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.group span.gl{color:var(--muted);margin-right:4px}
+.val{font-family:var(--mono);font-size:13px;min-width:70px}
+button{font:inherit;font-size:13.5px;background:var(--btn);border:1px solid var(--btn-line);border-radius:2px;padding:3px 10px;cursor:pointer;color:var(--fg)}
+button:hover{background:#fff}
+button[aria-pressed=true]{background:var(--pressed);font-weight:600}
+.plot{border:1px solid var(--box);background:#fff}
+.plot svg{display:block;width:100%;height:auto;max-width:100%}
+svg text{font-family:var(--sans);font-size:12px;fill:var(--muted)}
+svg text.mono{font-family:var(--mono)}
+.cap{font-size:14px;color:var(--muted);min-height:3.4em;margin:0}
+.cap b{color:var(--fg);font-weight:600}
+.cap code{font-family:var(--mono);font-size:13px;color:var(--fg)}
+.sw button{font-family:var(--mono);min-width:64px}
+.part .widget{display:none}
+.part .widget.on{display:grid;margin:0}
+.embed,.embed body{overflow:hidden}
+.embed .wrap{max-width:none;padding:0 2px 6px}
+.embed header{display:none}
+</style>
+<script>
+(function(){var q=new URLSearchParams(location.search).get("part");if(q){document.documentElement.classList.add("part");addEventListener("DOMContentLoaded",function(){q.split(",").forEach(function(id){var e=document.getElementById(id);if(e)e.classList.add("on")})})}})();
+if(window.self!==window.top){
+  document.documentElement.classList.add("embed");
+  addEventListener("DOMContentLoaded",function(){
+    var send=function(){parent.postMessage({wikiFrameHeight:Math.ceil(document.body.getBoundingClientRect().height)+4},"*")};
+    send(); addEventListener("load",send);
+    try{new ResizeObserver(send).observe(document.body)}catch(e){}
+  });
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>DS Lab 3: Signal arithmetics</h1>
+  <p>Interactive pictures. The text for each picture is on the wiki page.</p>
+</header>
+
+<!-- 1. 16-bit number wheel -->
+<div class="widget" id="bits">
+  <div class="controls">
+    <label>Value <input type="range" id="bi-s" min="-32768" max="32767" step="1" value="1000"><span class="val" id="bi-v"></span></label>
+    <div class="group"><button data-d="-1">−1</button><button data-d="1">+1</button><button data-set="32767">Largest</button><button data-set="-32768">Smallest</button></div>
+  </div>
+  <div class="plot" id="bi-p"></div>
+  <p class="cap" id="bi-cap"></p>
+</div>
+
+<!-- 2. overflow vs saturation over time -->
+<div class="widget" id="overflow">
+  <div class="controls">
+    <div class="group" id="ov-op"><span class="gl">Operation</span><button data-op="add" aria-pressed="true">L + R</button><button data-op="sub">L − R</button><button data-op="rsub">R − L</button></div>
+    <div class="group" id="ov-md"><span class="gl">Mode</span><button data-m="0" aria-pressed="true">Roll-over</button><button data-m="1">Saturation</button></div>
+  </div>
+  <div class="controls"><label>Input size <input type="range" id="ov-a" min="5" max="100" value="70"><span class="val" id="ov-v"></span></label></div>
+  <div class="plot" id="ov-p"></div>
+  <p class="cap" id="ov-cap"></p>
+</div>
+
+<!-- 3. gain by arithmetic shift -->
+<div class="widget" id="shift">
+  <div class="controls">
+    <div class="group" id="sh-g"><span class="gl">Gain</span><button data-g="0" aria-pressed="true">× 1</button><button data-g="1">× 2</button><button data-g="2">× 0.5</button><button data-g="3">× 0.25</button></div>
+  </div>
+  <div class="controls"><label>Y′ <input type="range" id="sh-s" min="-32768" max="32767" value="-8"><span class="val" id="sh-v"></span></label>
+    <div class="group"><button data-set="-8">−8</button><button data-set="5">5</button><button data-set="20000">20000</button><button data-set="-1">−1</button></div>
+  </div>
+  <div class="plot" id="sh-p"></div>
+  <p class="cap" id="sh-cap"></p>
+</div>
+
+<!-- 4. multiplication (L*R)>>15 -->
+<div class="widget" id="multiply">
+  <div class="controls">
+    <label>R frequency <input type="range" id="mu-f" min="1000" max="2000" step="25" value="1100"><span class="val" id="mu-fv"></span></label>
+    <label>Input size <input type="range" id="mu-a" min="10" max="100" value="80"><span class="val" id="mu-av"></span></label>
+  </div>
+  <div class="plot" id="mu-p"></div>
+  <p class="cap" id="mu-cap"></p>
+</div>
+
+<!-- 5. control vector on the IOM switches -->
+<div class="widget" id="control">
+  <div class="controls">
+    <div class="group sw" id="co-sw"></div>
+  </div>
+  <div class="plot" id="co-p"></div>
+  <p class="cap" id="co-cap"></p>
+</div>
+
+<!-- 6. the four settings, step by step -->
+<div class="widget" id="settings">
+  <div class="controls"><div class="group" id="se-b"><button data-s="0" aria-pressed="true">1. Operation</button><button data-s="1">2. Saturation</button><button data-s="2">3. Gain</button><button data-s="3">4. Status LEDs</button></div></div>
+  <div class="plot" id="se-p"></div>
+  <p class="cap" id="se-cap"></p>
+</div>
+
+</div>
+<script>
+var MAX=32767, MIN=-32768;
+function $(id){return document.getElementById(id)}
+function wrap16(v){v=((v%65536)+65536)%65536;return v>=32768?v-65536:v}
+function sat16(v){return v>MAX?MAX:(v<MIN?MIN:v)}
+function bits16(v){var u=(v+65536)%65536,s="";for(var i=15;i>=0;i--)s+=(u>>i)&1;return s}
+function fmt(v){return (v<0?"−":"")+Math.abs(v)}
+function press(group,btn){group.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",b===btn?"true":"false")})}
+function path(pts){return pts.map(function(p,i){return (i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)}).join("")}
+function bitRow(x,y,s,colors,cw){
+  cw=cw||30;var o="";
+  for(var i=0;i<16;i++){
+    var c=colors?colors[i]:null, xx=x+i*cw+(i>=8?6:0);
+    o+='<rect x="'+xx+'" y="'+y+'" width="'+(cw-3)+'" height="28" fill="'+(c?c+"22":"#fff")+'" stroke="'+(c||"#c8ccd1")+'"/>';
+    o+='<text class="mono" x="'+(xx+(cw-3)/2)+'" y="'+(y+19)+'" text-anchor="middle" style="font-size:14px;fill:'+(c||"#1f2328")+'">'+s[i]+'</text>';
+  }
+  return o;
+}
+
+/* ---------- 1. bits: number wheel ---------- */
+(function(){
+  var s=$("bi-s");
+  function draw(){
+    var v=+s.value; $("bi-v").textContent=fmt(v);
+    var W=720,H=300,cx=175,cy=150,r=110;
+    var o='<svg viewBox="0 0 '+W+' '+H+'">';
+    o+='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#dde1e5" stroke-width="14"/>';
+    // positive half (right) and negative half (left)
+    o+='<path d="M'+cx+' '+(cy-r)+' A'+r+' '+r+' 0 0 1 '+cx+' '+(cy+r)+'" fill="none" stroke="#1d5fb8" stroke-opacity=".25" stroke-width="14"/>';
+    o+='<path d="M'+cx+' '+(cy+r)+' A'+r+' '+r+' 0 0 1 '+cx+' '+(cy-r)+'" fill="none" stroke="#c62828" stroke-opacity=".18" stroke-width="14"/>';
+    o+='<line x1="'+cx+'" y1="'+(cy+r-14)+'" x2="'+cx+'" y2="'+(cy+r+14)+'" stroke="#1f2328" stroke-width="2"/>';
+    o+='<text x="'+cx+'" y="'+(cy-r-14)+'" text-anchor="middle">0</text>';
+    o+='<text x="'+(cx+8)+'" y="'+(cy+r+26)+'">32767</text><text x="'+(cx-8)+'" y="'+(cy+r+26)+'" text-anchor="end">−32768</text>';
+    o+='<text x="'+(cx+r+14)+'" y="'+(cy+4)+'">positive</text><text x="'+(cx-r-14)+'" y="'+(cy+4)+'" text-anchor="end">negative</text>';
+    var u=(v+65536)%65536, a=u/65536*2*Math.PI;
+    var px=cx+r*Math.sin(a), py=cy-r*Math.cos(a);
+    o+='<line x1="'+cx+'" y1="'+cy+'" x2="'+px.toFixed(1)+'" y2="'+py.toFixed(1)+'" stroke="#1f2328" stroke-width="1"/>';
+    o+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="8" fill="#1d5fb8"/>';
+    // bits
+    var b=bits16(v), cols=[]; for(var i=0;i<16;i++)cols.push(i===0?"#c62828":null);
+    o+='<text x="320" y="70" style="fill:#1f2328">16 bits in the FPGA</text>';
+    o+=bitRow(320,82,b,cols,24);
+    o+='<text x="320" y="134">sign bit</text>';
+    o+='<text x="320" y="180" style="fill:#1f2328;font-size:14px">value = '+(b[0]==="1"?"−32768 + "+(u-32768)+' = ':'')+'<tspan style="font-weight:600">'+fmt(v)+'</tspan></text>';
+    o+='<text x="320" y="214">One step on the wheel = 1. After 32767 comes −32768.</text>';
+    o+='</svg>';
+    $("bi-p").innerHTML=o;
+    var c;
+    if(v===MAX)c="<b>Largest number: 32767.</b> Press +1: the wheel goes on to −32768. This jump is the overflow.";
+    else if(v===MIN)c="<b>Smallest number: −32768.</b> Press −1: the wheel goes on to 32767.";
+    else c="Sign bit = <b>"+b[0]+"</b>: the number is "+(v<0?"<b>negative</b>":"<b>zero or positive</b>")+". The sign bit counts −32768, all other bits count as normal.";
+    $("bi-cap").innerHTML=c;
+  }
+  s.oninput=draw;
+  document.querySelectorAll("#bits button").forEach(function(btn){btn.onclick=function(){
+    var v=+s.value;
+    if(btn.dataset.set!==undefined)v=+btn.dataset.set; else v=wrap16(v+ +btn.dataset.d);
+    s.value=v; draw();
+  }});
+  draw();
+})();
+
+/* ---------- 2. overflow vs saturation ---------- */
+(function(){
+  var op="add", mode=0, a=$("ov-a");
+  function draw(){
+    var k=+a.value/100; $("ov-v").textContent=Math.round(k*100)+" %";
+    var W=720,H=330,x0=60,x1=W-14,top=16,ph=200;
+    function X(t){return x0+(x1-x0)*t}
+    function Y(v){return top+ph/2-v/65536*ph*0.86}
+    var N=600, pts={L:[],R:[],T:[],Y:[]}, ps=[], ns=[], nsat=0, nwrap=0;
+    for(var i=0;i<=N;i++){
+      var t=i/N;
+      var L=Math.round(k*30000*Math.sin(2*Math.PI*2*t));
+      var R=(Math.sin(2*Math.PI*0.5*t+0.3)>=0?1:-1)*Math.round(k*18000);
+      var tr=op==="add"?L+R:(op==="sub"?L-R:R-L);
+      var y=mode?sat16(tr):wrap16(tr);
+      if(tr!==y){ if(mode)nsat++; else nwrap++; }
+      pts.L.push([X(t),Y(L)]);pts.R.push([X(t),Y(R)]);pts.T.push([X(t),Y(tr)]);pts.Y.push([X(t),Y(y)]);
+      ps.push(mode&&tr>MAX?1:0); ns.push(mode&&tr<MIN?1:0);
+    }
+    // break the Y line at jumps
+    var yd="",prev=null;
+    pts.Y.forEach(function(p){ if(prev&&Math.abs(p[1]-prev[1])>ph*0.3)yd+="M"; else yd+=prev?"L":"M"; yd+=p[0].toFixed(1)+" "+p[1].toFixed(1); prev=p;});
+    var o='<svg viewBox="0 0 '+W+' '+H+'">';
+    o+='<rect x="'+x0+'" y="'+Y(MAX)+'" width="'+(x1-x0)+'" height="'+(Y(MIN)-Y(MAX))+'" fill="#f6f8fa"/>';
+    [MAX,0,MIN].forEach(function(v){o+='<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+(v?"#c8ccd1":"#dde1e5")+'" '+(v?'stroke-dasharray="4 3"':'')+'/>';
+      o+='<text x="'+(x0-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>';});
+    o+='<path d="'+path(pts.T)+'" fill="none" stroke="var(--true)" stroke-dasharray="5 4" stroke-width="1.3"/>';
+    o+='<path d="'+yd+'" fill="none" stroke="var(--Y)" stroke-width="2"/>';
+    // status rows
+    function dig(arr,y0,col,name){
+      var d="",h=14; arr.forEach(function(v,i){var xx=X(i/N),yy=y0-(v?h:0); d+=(i?"L":"M")+xx.toFixed(1)+" "+yy; if(i<arr.length-1&&arr[i+1]!==v)d+="L"+xx.toFixed(1)+" "+(y0-(arr[i+1]?h:0));});
+      return '<text x="'+(x0-6)+'" y="'+(y0-2)+'" text-anchor="end" style="fill:'+col+'">'+name+'</text><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="1.6"/>';
+    }
+    o+=dig(ps,top+ph+44,"var(--psat)","P_Sat");
+    o+=dig(ns,top+ph+74,"var(--nsat)","N_Sat");
+    o+='<text x="'+x0+'" y="'+(H-6)+'"><tspan style="fill:var(--Y)">━ Y′ (16-bit result)</tspan>   <tspan style="fill:var(--true)">╌ true result (more bits)</tspan>   grey band = 16-bit range</text>';
+    o+='</svg>';
+    $("ov-p").innerHTML=o;
+    var name=op==="add"?"L + R":(op==="sub"?"L − R":"R − L"), c;
+    if(!nwrap&&!nsat)c="<b>No overflow.</b> The true result stays inside the grey band, so Y′ = "+name+" exactly. Make the inputs bigger.";
+    else if(!mode)c="<b>Roll-over:</b> where "+name+" leaves the band, Y′ jumps to the other side (the wheel goes round). On the scope this looks like sharp spikes.";
+    else c="<b>Saturation:</b> Y′ stops at 32767 or −32768 and stays flat. P_Sat is 1 while the top is cut, N_Sat while the bottom is cut.";
+    $("ov-cap").innerHTML=c;
+  }
+  a.oninput=draw;
+  document.querySelectorAll("#ov-op button").forEach(function(b){b.onclick=function(){op=b.dataset.op;press($("ov-op"),b);draw()}});
+  document.querySelectorAll("#ov-md button").forEach(function(b){b.onclick=function(){mode=+b.dataset.m;press($("ov-md"),b);draw()}});
+  draw();
+})();
+
+/* ---------- 3. shift ---------- */
+(function(){
+  var g=0, s=$("sh-s");
+  function draw(){
+    var v=+s.value; $("sh-v").textContent=fmt(v);
+    var b=bits16(v), y, ob, note;
+    if(g===0){y=v;}
+    else if(g===1){y=wrap16(v*2);}
+    else if(g===2){y=v>>1;}
+    else {y=v>>2;}
+    ob=bits16(y);
+    var W=720,H=200,o='<svg viewBox="0 0 '+W+' '+H+'">';
+    var c1=[],c2=[];
+    for(var i=0;i<16;i++){c1.push(i===0?"#c62828":null);}
+    var n=g===2?1:(g===3?2:0);
+    for(i=0;i<16;i++){ c2.push(i<n?"#c62828":(i===0?"#c62828":null)); }
+    if(g===1){c2=[];for(i=0;i<16;i++)c2.push(i===15?"#9aa0a6":(i===0?"#c62828":null));}
+    o+='<text x="10" y="40" style="fill:#1f2328">Y′</text>'+bitRow(60,20,b,c1,30);
+    o+='<text x="10" y="140" style="fill:#1f2328">Y</text>'+bitRow(60,120,ob,c2,30);
+    var lbl=g===0?"no shift":(g===1?"shift left by 1":(g===2?"shift right by 1":"shift right by 2"));
+    o+='<text x="60" y="88" style="fill:#1f2328">'+lbl+(g>=2?" (copies of the sign bit come in from the left)":(g===1?" (a 0 comes in from the right)":""))+'</text>';
+    o+='<text x="60" y="185" style="fill:#1f2328;font-size:14px">Y′ = '+fmt(v)+'  →  Y = <tspan style="font-weight:600">'+fmt(y)+'</tspan></text>';
+    o+='</svg>';
+    $("sh-p").innerHTML=o;
+    var exact=g===0?v:(g===1?v*2:(g===2?v/2:v/4));
+    if(g===1&&exact!==y)note="<b>Overflow!</b> "+fmt(v)+" × 2 = "+fmt(exact)+" does not fit in 16 bits, so the result rolls over to "+fmt(y)+".";
+    else if(exact!==y)note="<b>Rounded down:</b> "+fmt(v)+" × "+(g===2?"0.5":"0.25")+" = "+String(exact).replace("-","−")+", the shift gives "+fmt(y)+" (the bits that fall out on the right are lost).";
+    else if(g===0)note="Gain × 1: Y = Y′, nothing changes.";
+    else note="<b>Exact:</b> "+fmt(v)+" × "+(g===1?"2":(g===2?"0.5":"0.25"))+" = "+fmt(y)+". The sign stays the same, because the sign bit is kept.";
+    $("sh-cap").innerHTML=note;
+  }
+  s.oninput=draw;
+  document.querySelectorAll("#sh-g button").forEach(function(b){b.onclick=function(){g=+b.dataset.g;press($("sh-g"),b);draw()}});
+  document.querySelectorAll("#shift .controls:nth-child(2) button").forEach(function(b){b.onclick=function(){s.value=b.dataset.set;draw()}});
+  draw();
+})();
+
+/* ---------- 4. multiply ---------- */
+(function(){
+  var f=$("mu-f"), a=$("mu-a");
+  function tri(x){x=x-Math.floor(x);return x<0.5?4*x-1:3-4*x}
+  function draw(){
+    var fr=+f.value, k=+a.value/100;
+    $("mu-fv").textContent=(fr/1000).toFixed(3)+" kHz"; $("mu-av").textContent=Math.round(k*100)+" %";
+    var W=720,H=310,x0=60,x1=W-14,T=0.02; // 20 ms window
+    var rows=[{n:"L (sine 1 kHz)",c:"var(--L)",y:58},{n:"R (triangle)",c:"var(--R)",y:150},{n:"Y′ = (L·R)>>15",c:"var(--Y)",y:242}];
+    var hh=40, N=1400, P=[[],[],[]], peak=0;
+    for(var i=0;i<=N;i++){
+      var t=i/N*T, L=Math.round(k*32767*Math.sin(2*Math.PI*1000*t)), R=Math.round(k*32767*tri(fr*t+0.25));
+      var y=Math.floor(L*R/32768); if(Math.abs(y)>peak)peak=Math.abs(y);
+      var x=x0+(x1-x0)*i/N;
+      P[0].push([x,rows[0].y-L/32768*hh]);P[1].push([x,rows[1].y-R/32768*hh]);P[2].push([x,rows[2].y-y/32768*hh]);
+    }
+    var o='<svg viewBox="0 0 '+W+' '+H+'">';
+    rows.forEach(function(r,j){
+      o+='<line x1="'+x0+'" x2="'+x1+'" y1="'+r.y+'" y2="'+r.y+'" stroke="#dde1e5"/>';
+      o+='<line x1="'+x0+'" x2="'+x1+'" y1="'+(r.y-hh)+'" y2="'+(r.y-hh)+'" stroke="#eceef1" stroke-dasharray="3 3"/><line x1="'+x0+'" x2="'+x1+'" y1="'+(r.y+hh)+'" y2="'+(r.y+hh)+'" stroke="#eceef1" stroke-dasharray="3 3"/>';
+      o+='<text x="'+(x0+4)+'" y="'+(r.y-hh-4)+'" style="fill:'+r.c+'">'+r.n+'</text>';
+      o+='<path d="'+path(P[j])+'" fill="none" stroke="'+r.c+'" stroke-width="1.5"/>';
+    });
+    o+='<text x="'+x1+'" y="'+(H-4)+'" text-anchor="end">0 … 20 ms   (dashed lines = full scale ±32767)</text>';
+    o+='</svg>';
+    $("mu-p").innerHTML=o;
+    var beat=fr-1000;
+    $("mu-cap").innerHTML="The output gets big where L and R are big <b>at the same time</b>, and changes sign where one of them changes sign. "+(beat>0?"The pattern repeats with the difference frequency, about <b>"+beat+" Hz</b> (every "+(1000/beat).toFixed(1)+" ms). ":"")+"Peak of Y′: <b>"+Math.round(peak/32767*100)+" %</b> of full scale: a product of two fractions is smaller than each of them.";
+  }
+  f.oninput=draw; a.oninput=draw; draw();
+})();
+
+/* ---------- 5. control vector ---------- */
+(function(){
+  var st=[0,0,1,0,0,0]; // IN0..IN5
+  var names=["SW0","SW1","SW2","SW3","SW4","SW5"], role=["op(0)","op(1)","op(2)","sat","gain(0)","gain(1)"];
+  var ops=["L","R","−L","−R","L + R","L − R","R − L","(L·R)>>15"], gains=["× 1","× 2","× 0.5","× 0.25"];
+  var g=$("co-sw");
+  function build(){
+    g.innerHTML='<span class="gl">Switches</span>'+names.map(function(n,i){return '<button data-i="'+i+'" aria-pressed="'+(st[i]?"true":"false")+'">'+n+' = '+st[i]+'</button>'}).join("");
+    g.querySelectorAll("button").forEach(function(b){b.onclick=function(){var i=+b.dataset.i;st[i]^=1;build();draw()}});
+  }
+  function draw(){
+    var op=st[2]*4+st[1]*2+st[0], sat=st[3], gn=st[5]*2+st[4];
+    var W=720,H=190,o='<svg viewBox="0 0 '+W+' '+H+'">';
+    var boxes=[{x:20,w:250,t:"op = "+st[2]+st[1]+st[0],s:"Y′ = "+ops[op],c:"#1d5fb8"},{x:290,w:170,t:"sat = "+sat,s:op===7?"ignored":(sat?"saturation":"roll-over"),c:"#2e7d32"},{x:480,w:220,t:"gain = "+st[5]+st[4],s:"Y = Y′ "+gains[gn],c:"#c05a00"}];
+    boxes.forEach(function(b){
+      o+='<rect x="'+b.x+'" y="20" width="'+b.w+'" height="80" fill="#fff" stroke="'+b.c+'" stroke-width="1.5"/>';
+      o+='<text class="mono" x="'+(b.x+b.w/2)+'" y="50" text-anchor="middle" style="fill:'+b.c+';font-size:14px">'+b.t+'</text>';
+      o+='<text x="'+(b.x+b.w/2)+'" y="80" text-anchor="middle" style="fill:#1f2328;font-size:15px;font-weight:600">'+b.s+'</text>';
+    });
+    o+='<text x="20" y="125">SW2 SW1 SW0</text><text x="290" y="125">SW3</text><text x="480" y="125">SW5 SW4</text>';
+    var inner=ops[op]; if(op!==7&&op>=2)inner=(sat?"sat(":"wrap(")+inner+")";
+    var full=gn===0?inner:(gains[gn].replace("× ","")+" · "+inner);
+    o+='<text x="20" y="168" style="fill:#1f2328;font-size:17px">Y = <tspan style="font-weight:600">'+full+'</tspan></text>';
+    o+='</svg>';
+    $("co-p").innerHTML=o;
+    var c="Click the switches. The three op bits form one binary number: "+st[2]+st[1]+st[0]+" = "+op+".";
+    if(op===7)c+=" <b>Multiply:</b> the sheet says saturation is ignored here.";
+    else if(op<2)c+=" <b>Pass-through:</b> L or R cannot overflow, so sat changes nothing.";
+    $("co-cap").innerHTML=c;
+  }
+  build(); draw();
+})();
+
+/* ---------- 6. settings steps ---------- */
+(function(){
+  var cur=0, C=["#1d5fb8","#2e7d32","#c05a00","#c62828"], G="#c8ccd1";
+  var caps=[
+    "<b>Operation (3 switches): what to calculate?</b><br>L + R, L − R, R − L, <code>(L·R)&gt;&gt;15</code>, L, R, −L or −R. 3 switches give 2³ = 8 on/off patterns, one per operation. “Code to be defined” means: we choose which pattern is which (see Control vector codes).",
+    "<b>Saturation (1 switch): what if the answer is too big?</b><br>0 = roll-over: the number jumps to the other end, a spike on the scope. 1 = saturation: the number stops at 32767 or −32768, a flat top on the scope. See The 16-bit limit.",
+    "<b>Gain (2 switches): how loud should the result be?</b><br>×1, ×2, ×0.5 or ×0.25. 2 switches give 2² = 4 patterns, one per gain. Again we choose the code.",
+    "<b>Status LEDs (FPGA → you): is the answer being cut right now?</b><br><code>P_Sat</code> is on while the top is cut, <code>N_Sat</code> while the bottom is cut. They are a warning light, not a memory: they go off as soon as the result fits again."
+  ];
+  function col(i){return i===cur?C[i]:G}
+  function box(x,y,w,h,t1,t2,i){
+    var on=i===cur, c=i<0?"#1f2328":col(i);
+    return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(on?C[i]+"18":"#fff")+'" stroke="'+(i<0?"#1f2328":c)+'" stroke-width="'+(on?2:1)+'"/>'+
+      '<text x="'+(x+w/2)+'" y="'+(y+h/2-(t2?3:-4))+'" text-anchor="middle" style="fill:#1f2328;font-size:13px;font-weight:'+(on?600:400)+'">'+t1+'</text>'+
+      (t2?'<text x="'+(x+w/2)+'" y="'+(y+h/2+15)+'" text-anchor="middle" style="font-size:11.5px">'+t2+'</text>':'');
+  }
+  function wire(d,i,back){var c=col(i),w=i===cur?2:1;return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" marker-end="url(#se-a'+(i===cur?i:'g')+')"/>'}
+  function draw(){
+    var o='<svg viewBox="0 0 720 250"><defs>';
+    C.concat([G]).forEach(function(c,k){o+='<marker id="se-a'+(k<4?k:"g")+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="'+c+'"/></marker>'});
+    o+='</defs>';
+    // IOM board
+    o+='<rect x="12" y="12" width="196" height="214" fill="#fff" stroke="#1f2328"/><text x="110" y="244" text-anchor="middle" style="fill:#1f2328">IOM board (switches + LEDs)</text>';
+    var rows=[[3,28,"LED1, LED2"],[0,135,"SW2 SW1 SW0"],[1,170,"SW3"],[2,205,"SW5 SW4"]];
+    rows.forEach(function(r){o+='<text class="mono" x="24" y="'+(r[1]+4)+'" style="fill:'+(r[0]===cur?C[r[0]]:"#5b6168")+';font-size:13px;font-weight:'+(r[0]===cur?600:400)+'">'+r[2]+'</text>'});
+    // FPGA unit
+    o+='<rect x="236" y="40" width="476" height="90" fill="none" stroke="#9aa0a6" stroke-dasharray="5 4"/><text x="710" y="33" text-anchor="end">FPGA: one channel arithmetics unit</text>';
+    o+='<rect x="265" y="44" width="257" height="64" fill="none" stroke="#5b6168" stroke-dasharray="2 3"/><text x="393" y="124" text-anchor="middle" style="fill:#1f2328;font-weight:600">AU</text>';
+    o+=box(270,50,112,52,"Operation","L+R, L−R, …",0);
+    o+=box(404,50,112,52,"16-bit limit","wrap / saturate",1);
+    o+=box(538,50,100,52,"GU: Gain","×1 … ×0.25",2);
+    o+=box(652,50,52,52,"Reg","",-1);
+    // data path
+    o+='<path d="M239 76H268" stroke="#1f2328" marker-end="url(#se-ag)"/><text x="239" y="68" style="font-size:11px">L, R</text>';
+
+    o+='<path d="M382 76H402" stroke="#1f2328" marker-end="url(#se-ag)"/><path d="M516 76H536" stroke="#1f2328" marker-end="url(#se-ag)"/><path d="M638 76H650" stroke="#1f2328" marker-end="url(#se-ag)"/>';
+    o+='<path d="M678 102V175" stroke="#1f2328" marker-end="url(#se-ag)"/><text x="686" y="172" style="fill:#1f2328">Y</text>';
+    // control wires
+    o+=wire("M122 135H326V104",0);
+    o+=wire("M122 170H460V104",1);
+    o+=wire("M122 205H588V104",2);
+    o+=wire("M460 50V24H124",3);
+    o+='</svg>';
+    $("se-p").innerHTML=o; $("se-cap").innerHTML=caps[cur];
+  }
+  document.querySelectorAll("#se-b button").forEach(function(b){b.onclick=function(){cur=+b.dataset.s;press($("se-b"),b);draw()}});
+  draw();
+})();
+</script>
+</body>
+</html>
