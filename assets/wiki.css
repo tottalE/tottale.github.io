@@ -90,7 +90,7 @@ code{font-family:Menlo,Consolas,monospace;font-size:13px}
 
 /* #draw[...] 그림: 화면보다 크면 줄이기 */
 .draw{margin:12px 0;overflow-x:auto;text-align:center}
-.draw svg{max-width:100%;height:auto;display:inline-block}
+.draw svg{max-width:100%;height:auto;display:block!important;margin:0 auto}
 
 /* infobox */
 table.infobox{float:right;clear:right;width:290px;margin:0 0 16px 20px;border:1px solid var(--border);background:var(--box);

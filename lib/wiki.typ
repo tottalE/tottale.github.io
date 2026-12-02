@@ -209,7 +209,7 @@
 // width: 그림을 그릴 폭 (사이트에서는 화면에 맞게 줄어들어요)
 #let draw(width: 15cm, body) = context {
   if is-html() {
-    html.elem("div", attrs: (class: "draw"), html.frame(block(width: width, body)))
+    html.elem("div", attrs: (class: "draw"), html.frame(block(width: width, align(center, body))))
   } else {
     align(center, body)
   }
@@ -448,12 +448,13 @@
   // #footnote[...] → 위키 각주 [1] (#note 와 같음). 문서 끝에 References 가 자동으로 붙어요
   show footnote: it => note(it.body)
   // #align(center)[...] → 가운데 정렬
-  show align: it => {
+  // (#draw 그림 안에서는 원래 Typst 정렬 그대로 → 그림 안 가운데 정렬도 됨)
+  show align: it => context if target() != "html" { it } else {
     let x = it.alignment.x
     if x == none { it.body } else { html.elem("div", attrs: (style: "text-align: " + repr(x)), it.body) }
   }
   // #grid(columns: 2, ...) → 칸 나누기
-  show grid: it => {
+  show grid: it => context if target() != "html" { it } else {
     let n = if type(it.columns) == int { it.columns } else { it.columns.len() }
     html.elem("div", attrs: (class: "tgrid", style: "grid-template-columns: repeat(" + str(n) + ", minmax(0, 1fr))"),
       for c in it.children { html.elem("div", c.body) })
