@@ -12,7 +12,9 @@ rm -rf public build
 mkdir -p public build/meta
 cp -r assets/. public/
 
-TC=(typst compile --root . --features html --format html)
+# 캐시 버전: assets 파일 내용이 바뀌면 이 번호도 바뀌어요 → 브라우저가 새 CSS/JS 를 받음
+V=$(find assets -type f -print0 | LC_ALL=C sort -z | xargs -0 shasum | shasum | cut -c1-8)
+TC=(typst compile --root . --features html --format html --input "v=$V")
 EV=(typst eval --root . --features html --target html --input index=/build/index.json)
 
 # 0) 문서 목록: slug <TAB> 종류 <TAB> 파일

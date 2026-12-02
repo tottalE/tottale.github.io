@@ -217,6 +217,11 @@
 
 // ---------- 인터랙티브 페이지 (HTML 파일 통째로 넣기) ----------
 // assets/interactive/ 안의 .html 파일을 문서 안에 그대로 보여 줘요 (버튼, 탭 등 다 동작).
+// 캐시 버전: build.sh 가 assets 내용으로 만든 짧은 번호 (--input v=…)
+// CSS/JS/iframe 주소 끝에 ?v=… 를 붙여서, 파일이 바뀌면 브라우저가 옛 파일 대신 새 파일을 받아요.
+#let asset-v = sys.inputs.at("v", default: none)
+#let vurl(u) = if asset-v == none { u } else { u + (if u.contains("?") { "&" } else { "?" }) + "v=" + asset-v }
+
 // 사이트: 문서 안에 iframe (높이는 내용에 맞게 자동)
 // ?part=<id> 를 붙이면 그 그림 하나만 보여요 (제목·글·상자는 Typst 로 위키에 직접 쓰기)
 // PDF 미리보기: 회색 안내 상자 (인터랙티브라 PDF 에는 못 넣어요)
@@ -224,7 +229,7 @@
 #let interactive(src, title: "Interactive page", height: 400) = context {
   if is-html() {
     html.elem("div", attrs: (class: "interactive"),
-      html.elem("iframe", attrs: (src: src, title: title, scrolling: "no",
+      html.elem("iframe", attrs: (src: vurl(src), title: title, scrolling: "no",
         style: "height:" + str(height) + "px")))
   } else {
     block(width: 100%, inset: 12pt, radius: 4pt, stroke: 0.6pt + luma(170), fill: luma(246))[
@@ -469,7 +474,7 @@
 
   // 위키백과 로고 글꼴(Linux Libertine)과 같은 계열인 Libertinus Serif
   html.elem("link", attrs: (rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Libertinus+Serif:wght@400;600&display=swap"))
-  html.elem("link", attrs: (rel: "stylesheet", href: "wiki.css"))
+  html.elem("link", attrs: (rel: "stylesheet", href: vurl("wiki.css")))
   if site.at("logo-image", default: none) != none {
     // 브라우저 탭 아이콘: PNG (모든 브라우저) + SVG
     html.elem("link", attrs: (rel: "icon", type: "image/png", sizes: "96x96", href: "favicon.png"))
@@ -478,7 +483,7 @@
   html.elem("meta", attrs: (name: "viewport", content: "width=device-width, initial-scale=1"))
   // 검색/랜덤 문서용 문서 목록
   html.elem("script", "window.WIKI_INDEX=" + json.encode(wiki-index.map(p => (slug: p.slug, title: p.title)), pretty: false) + ";")
-  html.elem("script", attrs: (src: "wiki.js", defer: "defer"))
+  html.elem("script", attrs: (src: vurl("wiki.js"), defer: "defer"))
 
   let me = wiki-index.find(p => p.slug == this-page)
 
